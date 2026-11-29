@@ -33,6 +33,17 @@ class expAiFunctionCollection
         return array( 'result' => $out );
     }
 
+    /**
+     * @return array class attribute id => ai|checked|human|empty (expAiFieldProvenance::states()); empty for an unknown object
+     */
+    public function fetchFieldStates( $objectId, $version, $language )
+    {
+        $object = eZContentObject::fetch( (int) $objectId );
+        if ( !$object instanceof eZContentObject )
+            return array( 'result' => array() );
+        return array( 'result' => expAiFieldProvenance::states( $object, (int) $version, (string) $language ) );
+    }
+
     public function fetchMyDraftCount()
     {
         return array( 'result' => expAiServerFunctions::hasPolicy() ? expAiDashboard::myDraftCount() : 0 );

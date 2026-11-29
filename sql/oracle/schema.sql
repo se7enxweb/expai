@@ -149,6 +149,38 @@ CREATE INDEX expai_draft_log_package ON expai_draft_log ( package_uuid );
 CREATE INDEX expai_draft_log_thread ON expai_draft_log ( thread_id );
 CREATE INDEX expai_draft_log_user ON expai_draft_log ( user_id, status );
 BEGIN
+  EXECUTE IMMEDIATE 'CREATE SEQUENCE se_expai_field_provenance';
+EXCEPTION WHEN OTHERS THEN
+  IF SQLCODE != -955 THEN RAISE; END IF;
+END;
+/
+CREATE TABLE expai_field_provenance (
+  contentclassattribute_id INTEGER DEFAULT 0 NOT NULL,
+  contentobject_id INTEGER DEFAULT 0 NOT NULL,
+  created INTEGER DEFAULT 0 NOT NULL,
+  draft_log_id INTEGER DEFAULT 0 NOT NULL,
+  id INTEGER NOT NULL,
+  language_code VARCHAR2(20),
+  modified INTEGER DEFAULT 0 NOT NULL,
+  proposed_hash CHAR(40),
+  source VARCHAR2(20),
+  state VARCHAR2(20),
+  user_id INTEGER DEFAULT 0 NOT NULL,
+  value_hash CHAR(40),
+  version INTEGER DEFAULT 0 NOT NULL,
+  PRIMARY KEY ( id )
+);
+
+CREATE OR REPLACE TRIGGER expai_field_provenance_id_tr
+BEFORE INSERT ON expai_field_provenance FOR EACH ROW WHEN (new.id IS NULL)
+BEGIN
+  SELECT se_expai_field_provenance.nextval INTO :new.id FROM dual;
+END;
+/
+
+CREATE UNIQUE INDEX expai_field_provenance_field ON expai_field_provenance ( contentobject_id, language_code, contentclassattribute_id, version );
+CREATE INDEX expai_field_provenance_log ON expai_field_provenance ( draft_log_id );
+BEGIN
   EXECUTE IMMEDIATE 'CREATE SEQUENCE se_expai_probe_result';
 EXCEPTION WHEN OTHERS THEN
   IF SQLCODE != -955 THEN RAISE; END IF;

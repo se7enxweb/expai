@@ -5,6 +5,7 @@
  *   fetch( 'expai', 'my_drafts', hash( 'limit', 5 ) )        the current user's log rows (expAiDashboard::myDrafts())
  *   fetch( 'expai', 'my_draft_count' )                       how many there are
  *   fetch( 'expai', 'waiting_for_my_approval' )              AI-written versions waiting for the user's approval
+ *   fetch( 'expai', 'field_states', hash( 'object_id', 1, 'version', 2, 'language', 'eng-GB' ) )  the provenance mark of each field (class attribute id => ai|checked|human|empty)
  *   fetch( 'expai', 'models' )                               the models the user may choose, the default and the current choice
  *
  * @copyright Copyright (C) 1998 - 2026 Exponential Foundation and 7x; All rights reserved.
@@ -48,6 +49,14 @@ $FunctionList['chain_runs'] = array( 'name' => 'chain_runs',
                                      'parameter_type' => 'standard',
                                      'parameters' => array( array( 'name' => 'limit', 'type' => 'integer', 'required' => false, 'default' => 5 ),
                                                             array( 'name' => 'node_id', 'type' => 'integer', 'required' => false, 'default' => 0 ) ) );
+// field provenance (classes/provenance/): the mark of every field of one version, no policy needed
+$FunctionList['field_states'] = array( 'name' => 'field_states',
+                                       'operation_types' => array( 'read' ),
+                                       'call_method' => array( 'class' => 'expAiFunctionCollection', 'method' => 'fetchFieldStates' ),
+                                       'parameter_type' => 'standard',
+                                       'parameters' => array( array( 'name' => 'object_id', 'type' => 'integer', 'required' => true ),
+                                                              array( 'name' => 'version', 'type' => 'integer', 'required' => true ),
+                                                              array( 'name' => 'language', 'type' => 'string', 'required' => true ) ) );
 $FunctionList['models'] = array( 'name' => 'models',
                                  'operation_types' => array( 'read' ),
                                  'call_method' => array( 'class' => 'expAiFunctionCollection', 'method' => 'fetchModels' ),

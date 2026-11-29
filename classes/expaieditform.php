@@ -76,7 +76,8 @@ class expAiEditForm
         {
             $result = $action->runDirect( $request, $service );
             self::$lastRecorder = $result['recorder'];
-            self::mark( $object, $version, $language, 'field', $action->name() . ( $request->instruction !== '' ? ': ' . $request->instruction : '' ), $result['model'], $service->id() );
+            $log = self::mark( $object, $version, $language, 'field', $action->name() . ( $request->instruction !== '' ? ': ' . $request->instruction : '' ), $result['model'], $service->id() );
+            self::proposed( $object, $version, $language, $log, array( array( 'attribute' => $attribute, 'value' => $result['value'] ) ) );
             return array( 'value' => $result['value'], 'note' => $result['note'], 'action' => $action->name(), 'datatype' => $datatype, 'fallback' => null,
                           'record' => self::requestRecord() );
         }
@@ -85,14 +86,16 @@ class expAiEditForm
         {
             return $action->run( $request, $recorder );
         }, $fallback );
-        self::mark( $object, $version, $language, 'field', $action->name() . ( $request->instruction !== '' ? ': ' . $request->instruction : '' ), $result['model'], $recorder->providerId() );
+        $log = self::mark( $object, $version, $language, 'field', $action->name() . ( $request->instruction !== '' ? ': ' . $request->instruction : '' ), $result['model'], $recorder->providerId() );
+        self::proposed( $object, $version, $language, $log, array( array( 'attribute' => $attribute, 'value' => $result['value'] ) ) );
         return array( 'value' => $result['value'], 'note' => $result['note'], 'action' => $action->name(), 'datatype' => $datatype, 'fallback' => $fallback,
                       'record' => self::requestRecord() );
     }
 
     /**
      * Values for the writable fields of the draft from the editor's brief.
-     * @return array fields (list of { identifier, attribute_id, datatype, value }), note
+     * Fields a person wrote or confirmed are left out of the request and returned as kept.
+     * @return array fields (list of { identifier, attribute_id, datatype, value }), kept (list of { identifier, name }), note, fallback
      * @throws expAiException
      */
     public static function fill( expAiConfig $config, array $post )
@@ -106,6 +109,8 @@ class expAiEditForm
         $writable = $config->writableDatatypes();
         $fields = array();
         $describe = array();
+        $kept = array();
+        $states = expAiFieldProvenance::states( $object, (int) $version->attribute( 'version' ), $language );
         foreach ( $object->fetchDataMap( (int) $version->attribute( 'version' ), $language ) as $identifier => $attribute )
         {
             $datatype = (string) $attribute->attribute( 'data_type_string' );
@@ -114,14 +119,25 @@ class expAiEditForm
             if ( !$attribute->attribute( 'can_translate' ) && $language !== $object->attribute( 'initial_language_code' ) )
                 continue;
             $classAttribute = $attribute->contentClassAttribute();
+            // The kept name is the class attribute's name, the same one the model is shown for the field.
+            // Text a person wrote or confirmed is not offered to the model, so it cannot be overwritten or come back as a proposal.
+            $state = isset( $states[(int) $classAttribute->attribute( 'id' )] ) ? $states[(int) $classAttribute->attribute( 'id' )] : '';
+            if ( $state === expAiFieldProvenance::STATE_HUMAN || $state === expAiFieldProvenance::STATE_CHECKED )
+            {
+                $kept[] = array( 'identifier' => (string) $identifier, 'name' => (string) $classAttribute->attribute( 'name' ) );
+                continue;
+            }
             $fields[$identifier] = array( $attribute, $datatype, $classAttribute );
             $line = '- ' . $identifier . ' ("' . $classAttribute->attribute( 'name' ) . '", ' . $reader->formatHint( $datatype )
                   . ( $classAttribute->attribute( 'is_required' ) ? ', required' : '' )
                   . ( $datatype === 'ezstring' && (int) $classAttribute->attribute( 'data_int1' ) > 0 ? ', at most ' . (int) $classAttribute->attribute( 'data_int1' ) . ' characters' : '' ) . ')';
             $describe[] = $line;
         }
-        if ( !$fields )
+        if ( !$fields && !$kept )
             throw new expAiException( 'This content has no fields Exponential Intelligence can write.' );
+        // every writable field was written by a person: nothing to ask the model for
+        if ( !$fields )
+            return array( 'fields' => array(), 'kept' => $kept, 'note' => '', 'fallback' => null );
         $current = array();
         foreach ( self::context( $post['context'] ) as $identifier => $value )
             if ( is_scalar( $value ) && trim( (string) $value ) !== '' )
@@ -161,6 +177,7 @@ class expAiEditForm
         if ( !is_array( $data ) || !isset( $data['fields'] ) || !is_array( $data['fields'] ) )
             throw new expAiException( 'The answer of Exponential Intelligence could not be read.', 'no structured fields' );
         $out = array();
+        $proposals = array();
         foreach ( $data['fields'] as $row )
         {
             if ( !isset( $row['identifier'], $row['value'] ) || !isset( $fields[$row['identifier']] ) )
@@ -171,9 +188,11 @@ class expAiEditForm
             $request->classAttribute = $classAttribute;
             $out[] = array( 'identifier' => (string) $row['identifier'], 'attribute_id' => (int) $attribute->attribute( 'id' ),
                             'datatype' => $datatype, 'value' => $request->clean( $row['value'] ) );
+            $proposals[] = array( 'attribute' => $attribute, 'value' => end( $out )['value'] );
         }
-        self::mark( $object, $version, $language, 'fill', $brief, (string) $answer['model'], $recorder->providerId() );
-        return array( 'fields' => $out, 'note' => isset( $data['note'] ) ? (string) $data['note'] : '', 'fallback' => $fallback );
+        $log = self::mark( $object, $version, $language, 'fill', $brief, (string) $answer['model'], $recorder->providerId() );
+        self::proposed( $object, $version, $language, $log, $proposals );
+        return array( 'fields' => $out, 'kept' => $kept, 'note' => isset( $data['note'] ) ? (string) $data['note'] : '', 'fallback' => $fallback );
     }
 
     /**
@@ -250,6 +269,20 @@ class expAiEditForm
     {
         $data = json_decode( (string) $json, true );
         return is_array( $data ) ? array_slice( $data, 0, 100, true ) : array();
+    }
+
+    /**
+     * Remembers what was suggested for fields of the draft: if the editor keeps the text it becomes an AI mark,
+     * if the editor changes it, no mark.
+     * @param array $proposals list of array( 'attribute' => eZContentObjectAttribute, 'value' => string )
+     */
+    protected static function proposed( eZContentObject $object, eZContentObjectVersion $version, $language, $log, array $proposals )
+    {
+        $logID = $log ? (int) $log->attribute( 'id' ) : 0;
+        foreach ( $proposals as $proposal )
+            expAiFieldProvenance::recordProposed( (int) $object->attribute( 'id' ), (int) $version->attribute( 'version' ), $language,
+                (int) $proposal['attribute']->attribute( 'contentclassattribute_id' ), expAiFieldProvenance::plainHash( $proposal['value'] ),
+                $logID, (int) eZUser::currentUserID(), 'edit' );
     }
 
     /** Marks the version in the log (once per version; later actions update it) */

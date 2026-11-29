@@ -243,6 +243,8 @@ class expAiServerFunctionsTest extends expAiCoreTestCase
                        'action' => 'rewrite', 'value' => 'XTD field test', 'instruction' => 'make it friendlier', 'target_language' => '',
                        'context' => json_encode( array( 'name' => 'XTD field test', 'tags' => array( 'not', 'scalar' ) ) ) );
 
+        // object ids are reused: a row left by an earlier test would keep its mark instead of becoming a suggestion
+        eZPersistentObject::removeObject( expAiFieldProvenance::definition(), array( 'contentobject_id' => $objectID ) );
         $this->post( $form );
         $field = expAiServerFunctions::field( array() );
         $this->assertArrayNotHasKey( 'error', $field, json_encode( $field ) );
@@ -257,11 +259,35 @@ class expAiServerFunctionsTest extends expAiCoreTestCase
         $this->assertSame( 'rewrite: make it friendlier', $log->attribute( 'prompt_summary' ) );
         $this->assertSame( self::TEST_PROVIDER, $log->attribute( 'provider' ) );
 
+        // the returned value is remembered as a suggestion, keyed by class attribute id
+        $nameClassID = (int) $nameAttribute->attribute( 'contentclassattribute_id' );
+        $this->cleanup( static function () use ( $objectID ) { eZPersistentObject::removeObject( expAiFieldProvenance::definition(), array( 'contentobject_id' => $objectID ) ); } );
+        $key = array( 'contentobject_id' => $objectID, 'version' => 1, 'language_code' => $language, 'contentclassattribute_id' => $nameClassID );
+        $row = eZPersistentObject::fetchObject( expAiFieldProvenance::definition(), null, $key );
+        $this->assertNotNull( $row, 'the field action left a suggestion row' );
+        $this->assertSame( expAiFieldProvenance::STATE_PROPOSED, $row->attribute( 'state' ) );
+        $this->assertSame( expAiFieldProvenance::plainHash( $field['value'] ), $row->attribute( 'proposed_hash' ) );
+        $this->assertSame( 'edit', $row->attribute( 'source' ) );
+        $this->assertSame( (int) $log->attribute( 'id' ), (int) $row->attribute( 'draft_log_id' ) );
+        $this->assertSame( (int) $admin->attribute( 'contentobject_id' ), (int) $row->attribute( 'user_id' ) );
+        eZPersistentObject::removeObject( expAiFieldProvenance::definition(), array( 'contentobject_id' => $objectID ) );
+
         $fill = expAiServerFunctions::fill( array() + array( 'x' => 1 ) );
         $this->assertArrayHasKey( 'fields', $fill );
         $this->assertSame( (int) $log->attribute( 'id' ), (int) expAiDraftLog::fetchByVersion( $objectID, 1 )->attribute( 'id' ), 'one log row per version, updated' );
         foreach ( $fill['fields'] as $row )
             $this->assertArrayHasKey( $row['identifier'], $object->fetchDataMap( 1 ) );
+        // the two fields a person wrote (no mark, with content) are left alone and reported
+        $keptNames = array_column( $fill['kept'], 'name', 'identifier' );
+        $this->assertSame( 'Name', $keptNames['name'] );
+        $this->assertSame( 'Summary', $keptNames['short_description'] );
+        foreach ( $fill['fields'] as $row )
+            $this->assertNotContains( $row['identifier'], array( 'name', 'short_description' ) );
+        // fill leaves one suggestion row per returned field, and only for those
+        $rows = eZPersistentObject::fetchObjectList( expAiFieldProvenance::definition(), null, array( 'contentobject_id' => $objectID ) );
+        $this->assertCount( count( $fill['fields'] ), $rows );
+        foreach ( $rows as $r )
+            $this->assertSame( expAiFieldProvenance::STATE_PROPOSED, $r->attribute( 'state' ) );
 
         // what the edit form refuses
         $refused = function ( array $changes, $text ) use ( $form, $config )
@@ -297,6 +323,84 @@ class expAiServerFunctionsTest extends expAiCoreTestCase
         $this->useMockProvider( array( 'LabelSettings' => array( 'Enabled' => 'false' ) ) );
         $this->assertSame( array(), expAiServerFunctions::labels( array() )['labels'], 'labels switched off' );
         $this->assertNull( expAiEditForm::requestRecord() === null ? null : null );
+    }
+
+    /** @return array the bodies of the requests the mock model received so far */
+    protected static function modelRequests()
+    {
+        $state = expAiTestMockServer::start( 'server.php' )['state'];
+        return array_values( array_filter( explode( "\n", (string) ( is_file( $state . '/requests.jsonl' ) ? file_get_contents( $state . '/requests.jsonl' ) : '' ) ) ) );
+    }
+
+    public function testFillLeavesFieldsAPersonWroteOrCheckedAlone(): void
+    {
+        $admin = $this->asUser( 'admin' );
+        $all = array( 'ToolSettings' => array( 'WritableDatatypes' => array( 'ezstring', 'ezxmltext', 'ezboolean' ) ) );
+        $config = $this->useMockProvider( $all );
+        $node = $this->workFolder();
+        list( $object, $version ) = ( new expAiContentWriter( $config ) )->createDraft( $node, 'folder', array( 'name' => 'XTD kept', 'short_description' => '<p>Short</p>' ) );
+        $objectID = (int) $object->attribute( 'id' );
+        $this->cleanup( static function () use ( $objectID )
+        {
+            eZPersistentObject::removeObject( expAiFieldProvenance::definition(), array( 'contentobject_id' => $objectID ) );
+            eZPersistentObject::removeObject( expAiDraftLog::definition(), array( 'contentobject_id' => $objectID ) );
+        } );
+        $map = $object->fetchDataMap( 1 );
+        $language = $version->initialLanguageCode();
+        $form = array( 'object_id' => $objectID, 'version' => 1, 'language' => $language, 'instruction' => 'write something', 'context' => '{}' );
+        $rows = static function () use ( $objectID )
+        {
+            return count( (array) eZPersistentObject::fetchObjectList( expAiFieldProvenance::definition(), null, array( 'contentobject_id' => $objectID, 'state' => expAiFieldProvenance::STATE_PROPOSED ) ) );
+        };
+
+        // every writable field is a person's (the boolean has a value and no mark): nothing is asked, nothing is logged or proposed
+        $this->useMockProvider( array( 'ToolSettings' => array( 'WritableDatatypes' => array( 'ezboolean' ) ) ) );
+        $before = count( self::modelRequests() );
+        $this->post( $form );
+        $none = expAiServerFunctions::fill( array() );
+        $this->assertArrayNotHasKey( 'error', $none, json_encode( $none ) );
+        $this->assertSame( array(), $none['fields'] );
+        $this->assertSame( array( array( 'identifier' => 'show_children', 'name' => 'Display sub items' ) ), $none['kept'] );
+        $this->assertCount( $before, self::modelRequests(), 'the model was not asked' );
+        $this->assertNull( expAiDraftLog::fetchByVersion( $objectID, 1 ), 'no draft log row' );
+        $this->assertSame( 0, $rows(), 'no suggestion (proposed) row' );
+
+        // name is checked, short_description is ai, show_children is a person's (value, no mark)
+        $this->useMockProvider( $all );
+        $ids = array( 'name' => (int) $map['name']->attribute( 'contentclassattribute_id' ),
+                      'short_description' => (int) $map['short_description']->attribute( 'contentclassattribute_id' ) );
+        // states() was read above: a write drops the kept result, so the new mark counts at once
+        expAiFieldProvenance::setChecked( $objectID, 1, $language, $ids['name'], expAiFieldProvenance::fingerprint( $map['name'] ), 14 );
+        expAiFieldProvenance::recordWritten( $objectID, 1, $language, $ids['short_description'], expAiFieldProvenance::fingerprint( $map['short_description'] ) );
+        $this->assertSame( expAiFieldProvenance::STATE_CHECKED, expAiFieldProvenance::states( $object, 1, $language )[$ids['name']] );
+        $sent = count( self::modelRequests() );
+        $this->post( $form );
+        $fill = expAiServerFunctions::fill( array() );
+        $this->assertArrayNotHasKey( 'error', $fill, json_encode( $fill ) );
+        $keptNames = array_column( $fill['kept'], 'name', 'identifier' );
+        $this->assertSame( array( 'name' => 'Name', 'show_children' => 'Display sub items' ), $keptNames );
+        $requests = self::modelRequests();
+        $this->assertCount( $sent + 1, $requests );
+        $body = end( $requests );
+        $this->assertStringContainsString( '- short_description (', $body, 'the ai field is still offered' );
+        $this->assertStringContainsString( '- short_name (', $body, 'the empty field is offered' );
+        $this->assertStringNotContainsString( '- name (', $body );
+        $this->assertStringNotContainsString( '- show_children (', $body );
+        foreach ( $fill['fields'] as $row )
+            $this->assertContains( $row['identifier'], array( 'short_description', 'short_name' ) );
+
+        // without the table there are no marks: every field is offered, none is kept
+        $table = new ReflectionProperty( 'expAiFieldProvenance', 'TableExists' );
+        $this->cleanup( static function () use ( $table ) { $table->setValue( null, null ); } );
+        $table->setValue( null, false );
+        $memo = new ReflectionProperty( 'expAiFieldProvenance', 'Memo' );
+        $memo->setValue( null, array() );
+        $this->cleanup( static function () use ( $memo ) { $memo->setValue( null, array() ); } );
+        $this->post( $form );
+        $open = expAiServerFunctions::fill( array() );
+        $this->assertSame( array(), $open['kept'] );
+        $requests = self::modelRequests();
+        $this->assertStringContainsString( '- name (', end( $requests ) );
     }
 
     public function testContentWriterWritesEachDatatype(): void

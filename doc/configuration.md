@@ -164,6 +164,13 @@ nothing that loses structure.
 | --- | --- | --- |
 | `Sections[]` | `conversation`, `drafts` | The sections of the panel, in this order; each `[PanelSection_<name>] Template=` (a template path below design:). |
 
+`[PanelSection_<name>] RequiresEdit=true|false` decides whether a section is drawn for users who may only create below the
+node. The tab itself needs `expai/write` and edit or create access to the node. Sections with `RequiresEdit=true` (those
+that rewrite the node: `translations`, `chains`) are drawn only with edit access; the defaults are `translations=true`,
+`chains=true`, `conversation=false`, `drafts=false`, `threads=false`. A section without the key is always drawn, so
+sections registered by other extensions decide for themselves. The server checks edit access before every write
+regardless of this setting.
+
 ## [EditViewSettings]: the edit form
 
 | Setting | Default | Effect |

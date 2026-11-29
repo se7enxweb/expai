@@ -1078,6 +1078,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Left alone (written or checked by a person): %list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Apply anyway</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1286,6 +1290,14 @@
     </message>
     <message>
         <source>This is not a draft of yours.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>You may not edit this content.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This field is not marked as written by AI.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2478,6 +2490,10 @@
     </message>
     <message>
         <source>Ask for new content under "%name" or for changes to it. Everything is written as drafts that you own; nothing is published until you decide.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ask for new content under "%name". You may create content below it but not change it. Everything is written as drafts that you own; nothing is published until you decide.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6914,6 +6930,29 @@
     </message>
     <message>
         <source>The translation services of the translation sync and the field action Translate (expai.ini [TranslationProvider_&lt;name&gt;] Class=, implementing expAiTranslationProvider; chosen by [TranslationSettings]).</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>extension/expai/provenance</name>
+    <message>
+        <source>AI &#8212; check</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Written by AI. Please check this field.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Marked as checked</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not mark the field as checked. Please try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Checked</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

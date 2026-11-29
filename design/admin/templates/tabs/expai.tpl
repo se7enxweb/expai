@@ -2,7 +2,8 @@
    The sections come from expai.ini [PanelSettings] Sections[]; the conversation and the drafts are loaded by
    expai.js through ezjscore (expai::load), so nothing personal is part of the cached view. *}
 {if and( fetch( 'expai', 'switched_on' ),
-         fetch( 'user', 'has_access_to', hash( 'module', 'expai', 'function', 'write' ) ) )}
+         fetch( 'user', 'has_access_to', hash( 'module', 'expai', 'function', 'write' ) ),
+         or( $node.can_edit, $node.can_create ) )}
 <section class="exp-ai exp-ai-panel" id="exp-ai-panel" data-node-id="{$node.node_id}" aria-labelledby="exp-ai-panel-title">
     <header class="exp-ai-head">
         <span class="exp-ai-mark" aria-hidden="true"></span>
@@ -11,9 +12,21 @@
         </div>
         {include uri='design:expai/parts/help_link.tpl' page='full-view-panel' label='the Intelligence tab'|i18n( 'extension/expai/help' ) text='?'}
     </header>
+{if $node.can_edit}
     <p class="exp-ai-intro">{'Ask for new content under "%name" or for changes to it. Everything is written as drafts that you own; nothing is published until you decide.'|i18n( 'extension/expai/panel',, hash( '%name', $node.name ) )|wash}</p>
+{else}
+    <p class="exp-ai-intro">{'Ask for new content under "%name". You may create content below it but not change it. Everything is written as drafts that you own; nothing is published until you decide.'|i18n( 'extension/expai/panel',, hash( '%name', $node.name ) )|wash}</p>
+{/if}
 {foreach ezini( 'PanelSettings', 'Sections', 'expai.ini' ) as $exp_ai_section}
+    {def $exp_ai_section_group=concat( 'PanelSection_', $exp_ai_section )
+         $exp_ai_needs_edit=false()}
+    {if ezini_hasvariable( $exp_ai_section_group, 'RequiresEdit', 'expai.ini' )}
+        {set $exp_ai_needs_edit=eq( ezini( $exp_ai_section_group, 'RequiresEdit', 'expai.ini' ), 'true' )}
+    {/if}
+    {if or( $node.can_edit, $exp_ai_needs_edit|not )}
     {include uri=concat( 'design:', ezini( concat( 'PanelSection_', $exp_ai_section ), 'Template', 'expai.ini' ) ) node=$node section=$exp_ai_section}
+    {/if}
+    {undef $exp_ai_section_group $exp_ai_needs_edit}
 {/foreach}
     <script type="application/json" class="exp-ai-strings">{hash(
         'you', 'You'|i18n( 'extension/expai/panel' ),

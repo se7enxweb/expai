@@ -699,9 +699,13 @@ Sections[]=threads
 
 [PanelSection_conversation]
 Template=expai/panel/conversation.tpl
+# true: only with edit access to the node (the section rewrites it)
+RequiresEdit=false
 
 [PanelSection_drafts]
 Template=expai/panel/drafts.tpl
+# true: only with edit access to the node (the section rewrites it)
+RequiresEdit=false
 
 # ------------------------------------------------------------------ AI chains (#359 P4)
 # doc/chains.md: multi-step writing pipelines. Each model step is one queued request (expqueue), the run has a job
@@ -713,6 +717,8 @@ Sections[]=chains
 
 [PanelSection_chains]
 Template=expai/panel/chains.tpl
+# true: only with edit access to the node (the section rewrites it)
+RequiresEdit=true
 
 # The applier that records a chain step's answer and queues the next step
 [QueueSettings]
@@ -1160,6 +1166,8 @@ AllowPrivate=disabled
 
 [PanelSection_threads]
 Template=expai/panel/threads.tpl
+# true: only with edit access to the node (the section rewrites it)
+RequiresEdit=false
 
 [ThreadSettings]
 # Threads: the panel's conversations and Vector's units of work (tables expai_thread, expai_thread_run,
@@ -1510,6 +1518,8 @@ Sections[]=translations
 
 [PanelSection_translations]
 Template=expai/panel/translations.tpl
+# true: only with edit access to the node (the section rewrites it)
+RequiresEdit=true
 
 [QueueSettings]
 # translation patches and full translations write their answer into a draft of the target language

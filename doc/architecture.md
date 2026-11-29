@@ -140,6 +140,8 @@ working. Details: full-view-panel.md.
   Column `messages` holds a JSON document `{system, tools_json, messages, history, window_turns}`.
 - `expai_draft_log`: one row per version expai wrote or filled (create, update, field, fill), with its state
   (draft, kept, pending, published, discarded) kept in step with the version's status when it is shown.
+- `expai_field_provenance`: one row per field of a version the assistant proposed or wrote, or a person checked
+  ([field-provenance.md](field-provenance.md)).
 
 A table rather than the session: a long step would otherwise be overwritten by the session write of any other page
 the editor opens meanwhile, and the history survives logging out. The other tables (usage, probe results,

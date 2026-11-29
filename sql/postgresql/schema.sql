@@ -127,6 +127,31 @@ CREATE INDEX expai_draft_log_node ON expai_draft_log USING btree ( node_id );
 CREATE INDEX expai_draft_log_thread ON expai_draft_log USING btree ( thread_id );
 CREATE INDEX expai_draft_log_package ON expai_draft_log USING btree ( package_uuid );
 ALTER TABLE ONLY expai_draft_log ADD CONSTRAINT expai_draft_log_pkey PRIMARY KEY ( id );
+CREATE SEQUENCE IF NOT EXISTS expai_field_provenance_id_seq
+  START 1
+  INCREMENT 1
+  MAXVALUE 9223372036854775807
+  MINVALUE 1
+  CACHE 1;
+CREATE TABLE IF NOT EXISTS expai_field_provenance (
+  contentclassattribute_id integer DEFAULT 0 NOT NULL,
+  contentobject_id integer DEFAULT 0 NOT NULL,
+  created integer DEFAULT 0 NOT NULL,
+  draft_log_id integer DEFAULT 0 NOT NULL,
+  id integer DEFAULT nextval('expai_field_provenance_id_seq'::text) NOT NULL,
+  language_code character varying(20) DEFAULT ''::character varying NOT NULL,
+  modified integer DEFAULT 0 NOT NULL,
+  proposed_hash character(40) DEFAULT ''::bpchar NOT NULL,
+  source character varying(20) DEFAULT ''::character varying NOT NULL,
+  state character varying(20) DEFAULT ''::character varying NOT NULL,
+  user_id integer DEFAULT 0 NOT NULL,
+  value_hash character(40) DEFAULT ''::bpchar NOT NULL,
+  "version" integer DEFAULT 0 NOT NULL
+);
+
+CREATE UNIQUE INDEX expai_field_provenance_field ON expai_field_provenance USING btree ( contentobject_id, language_code, contentclassattribute_id, "version" );
+CREATE INDEX expai_field_provenance_log ON expai_field_provenance USING btree ( draft_log_id );
+ALTER TABLE ONLY expai_field_provenance ADD CONSTRAINT expai_field_provenance_pkey PRIMARY KEY ( id );
 CREATE SEQUENCE IF NOT EXISTS expai_probe_result_id_seq
   START 1
   INCREMENT 1

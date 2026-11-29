@@ -16,6 +16,7 @@
  *   panel (full view):  load, chat, reset, drafts, keep, send, discard     (policy expai/write)
  *   edit form:          field, fill                                        (policy expai/write)
  *   everywhere:         labels                                             (reading the content is enough)
+ *   edit form, full view: field_checked                                    (editing the content is enough, no expai/write)
  *
  * Every function checks POST, the form token, [AISettings] Enabled and the policy itself; ezjscore checks
  * ezjscore/call (function list "expai"). Failures throw expAiException with a translated message, which
@@ -304,6 +305,49 @@ class expAiServerFunctions extends ezjscServerFunctions
             if ( function_exists( 'set_time_limit' ) )
                 @set_time_limit( self::timeout( $config ) + 30 );
             return expAiEditForm::fill( $config, self::formPost() );
+        } );
+    }
+
+    /**
+     * field_checked: a person confirms the text of a field written by AI (mark "checked"). Editing the content in that
+     * language is enough: no expai/write, and it works with the master switch off. Writes only the provenance row.
+     */
+    public static function field_checked( $args )
+    {
+        self::guard( false, false );
+        return self::run( function ()
+        {
+            $user = eZUser::currentUser();
+            if ( !$user instanceof eZUser || !$user->isRegistered() )
+                throw new expAiException( 'You may not edit this content.' );
+            $objectID = (int) self::post( 'object_id' );
+            $versionNumber = (int) self::post( 'version' );
+            $language = self::post( 'language' );
+            $classAttributeID = (int) self::post( 'attribute_id' );
+            $object = expAiObjects::fetch( $objectID );
+            $version = $object ? $object->version( $versionNumber ) : null;
+            if ( !$object || !$version )
+                throw new expAiException( 'The field was not found in this draft.' );
+            if ( in_array( (int) $version->attribute( 'status' ), array( eZContentObjectVersion::STATUS_DRAFT, eZContentObjectVersion::STATUS_INTERNAL_DRAFT ), true ) )
+                list( $object, $version, $language ) = expAiEditForm::draft( $objectID, $versionNumber, $language );
+            elseif ( (int) $version->attribute( 'status' ) !== eZContentObjectVersion::STATUS_PUBLISHED )
+                throw new expAiException( 'You may not edit this content.' );
+            elseif ( $language === '' || !in_array( $language, eZContentLanguage::fetchLocaleList(), true ) || !$object->canEdit( false, false, false, $language ) )
+                throw new expAiException( 'You may not edit this content.' );
+            $attribute = null;
+            foreach ( $object->fetchDataMap( $versionNumber, $language ) as $candidate )
+                if ( (int) $candidate->attribute( 'contentclassattribute_id' ) === $classAttributeID )
+                    $attribute = $candidate;
+            if ( !$attribute )
+                throw new expAiException( 'The field was not found in this draft.' );
+            $states = expAiFieldProvenance::states( $object, $versionNumber, $language );
+            if ( !isset( $states[$classAttributeID] ) || $states[$classAttributeID] !== expAiFieldProvenance::STATE_AI )
+                throw new expAiException( 'This field is not marked as written by AI.' );
+            expAiFieldProvenance::setChecked( $objectID, $versionNumber, $language, $classAttributeID,
+                expAiFieldProvenance::fingerprint( $attribute ), (int) $user->attribute( 'contentobject_id' ) );
+            // The full view of the admin design is view-cached per role list, and it shows the mark.
+            eZContentCacheManager::clearObjectViewCacheIfNeeded( $objectID );
+            return array( 'attribute_id' => $classAttributeID, 'state' => expAiFieldProvenance::STATE_CHECKED );
         } );
     }
 

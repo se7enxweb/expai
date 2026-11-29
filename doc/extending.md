@@ -175,6 +175,8 @@ Sections[]=tips
 
 [PanelSection_tips]
 Template=expai/panel/tips.tpl
+# true: drawn only for users who may edit the node (the section rewrites it); without the key it is always drawn
+RequiresEdit=false
 ```
 
 ```

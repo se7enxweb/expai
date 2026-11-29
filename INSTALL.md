@@ -98,8 +98,8 @@ regions, retention and the data policy in [doc/data-policy.md](doc/data-policy.m
 
 ## 5. Create the tables
 
-expai keeps 15 tables: the draft log, the conversations, the usage log, the probe results, provider batches, content
-packages, seven tables of threads and Vector, and two of AI chains ([doc/database.md](doc/database.md)). Create them
+expai keeps 15 tables: the draft log, the conversations, the usage log, the probe results, provider batches, field
+provenance, seven tables of threads and Vector, and two of AI chains ([doc/database.md](doc/database.md)). Create them
 in the database of the admin siteaccess, on any engine:
 
 ```

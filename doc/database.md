@@ -27,6 +27,14 @@ is blanked after `[RetentionSettings] PromptSummaryKeepDays`.
 
 Indexes: (contentobject_id, version), (user_id, status), (node_id).
 
+**expai_field_provenance**: one row per field (object, version, language, class attribute) the assistant proposed or
+wrote, or a person checked ([field-provenance.md](field-provenance.md)). Columns: id, draft_log_id (int, the
+`expai_draft_log` row, 0 when none), contentobject_id, version, language_code (varchar(20)),
+contentclassattribute_id, state (varchar(20): proposed, ai, checked), proposed_hash and value_hash (char(40)),
+source (varchar(20)), user_id, created, modified.
+Indexes: unique `expai_field_provenance_field` (contentobject_id, language_code, contentclassattribute_id, version),
+`expai_field_provenance_log` (draft_log_id).
+
 **expai_usage_log**: one row per request to the model (see [usage-tracking.md](usage-tracking.md)).
 
 | Column | Type | Meaning |

@@ -1571,6 +1571,7 @@
                 api( 'fill', extend( base(), { instruction: text, context: formContext() } ) ).then( function ( data ) {
                     fillUndo = [];
                     var count = 0, reviews = 0;
+                    var leftAlone = ( data.kept || [] ).map( function ( k ) { return k.name || k.identifier; } );
                     ( data.fields || [] ).forEach( function ( f ) {
                         var ctx = fields.filter( function ( x ) { return x.attribute.id === f.attribute_id; } )[0];
                         if ( !ctx ) {
@@ -1596,6 +1597,7 @@
                         fillNote.innerHTML = esc( count ? fmt( S.filled_count, { '%count': count } ) : ( reviews ? '' : S.nothing ) )
                             + ( reviews ? ' ' + esc( fmt( S.review_count, { '%count': reviews } ) ) : '' )
                             + ( data.note ? ' <em>' + esc( data.note ) + '</em>' : '' )
+                            + ( leftAlone.length ? ' ' + esc( fmt( S.left_alone, { '%list': leftAlone.join( ', ' ) } ) ) : '' )
                             + ( data.fallback ? ' <span class="exp-ai-fallback-notice">' + esc( data.fallback.notice ) + '</span>' : '' );
                     }
                     if ( undoButton ) { undoButton.hidden = !count; }
