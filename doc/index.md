@@ -34,6 +34,7 @@
 | [checkpoints.md](checkpoints.md) | Checkpoints of a Vector thread (each turn, before writing, before a plan): the strip, the restore preview, discard and set back drafts, cut the conversation, undo a restore |
 | [keyboard.md](keyboard.md) | The command palette (Ctrl/Cmd+K), the shortcuts, your own keys, commands of your own |
 | [edit-view-integration.md](edit-view-integration.md) | The edit form hook, field actions, how values reach Tiptap / the Online Editor |
+| [field-provenance.md](field-provenance.md) | The mark "AI — check": which fields the assistant wrote, the four states, fingerprints, version carry-over, where the mark is shown, fill leaves fields a person wrote or checked alone |
 | [alt-text.md](alt-text.md) | Alt text for images: the "Write alt text" button, vision models only, the data policy for images, image preparation and limits, the accessibility rules, the "Missing alt text" report and its draft jobs, cost |
 | [presets.md](presets.md) | Editor presets per class (title, summary, meta description, keywords), the Improve menu, the defaults line, the palette entries |
 | [summary.md](summary.md) | The printable "EI: Summary" page (expai/summary) for a data protection officer: providers, regions, key sources, roles, lanes, limits, tools |
@@ -58,6 +59,7 @@
 | [changelog/0.0.1.20.md](changelog/0.0.1.20.md) | What 0.0.1.20 changes: translations into more languages |
 | [changelog/0.0.1.21.md](changelog/0.0.1.21.md) | What 0.0.1.21 changes: the admin stylesheets use the shared admin tokens |
 | [changelog/0.0.1.22.md](changelog/0.0.1.22.md) | What 0.0.1.22 changes: see the file |
+| [changelog/0.0.1.23.md](changelog/0.0.1.23.md) | Field provenance: the mark "AI — check" in the edit form and the admin4 full view, fill leaves fields a person wrote or checked alone, field-writing sections need edit access |
 | [changelog/0.0.1.2.md](changelog/0.0.1.2.md) | Every translation file validates again, so expai is translated |
 | [changelog/0.0.1.3.md](changelog/0.0.1.3.md) | Draft log entries of removed objects show as removed, without an "Object not found" error |
 | [changelog/0.0.1.1.md](changelog/0.0.1.1.md) | No "Decorative" choice for a field that requires an alt text |

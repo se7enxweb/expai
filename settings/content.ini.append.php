@@ -6,5 +6,11 @@ AdditionalTemplates[]=content/edit/expai.tpl
 # The bar of field actions in every field's block, drawn with the page so the form does not move when expai.js
 # starts (Exponential 6.0.15 and later; an older kernel ignores it and expai.js draws the bars as before)
 AttributeTemplates[]=content/edit/expai_attribute.tpl
+# The mark of a field written by AI, for every editor (independent of the bar above and of the master switch)
+AttributeTemplates[]=content/edit/expai_provenance.tpl
+
+# The same mark in the full view of the admin4 design (the hook of node/view/admin_preview.tpl)
+[AdminPreviewSettings]
+AttributeTemplates[]=content/view/expai_provenance.tpl
 
 */ ?>

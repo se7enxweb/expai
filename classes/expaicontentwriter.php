@@ -164,10 +164,11 @@ class expAiContentWriter
     /**
      * Writes values into a draft.
      * @param array $fields identifier => value
+     * @param array $options provenance (bool, default true: mark the written fields), source (string, default 'panel')
      * @return array written (identifiers), skipped (identifier => reason), errors (identifier => message)
      * @throws expAiException for an unknown identifier (the message lists the valid ones)
      */
-    public function writeFields( eZContentObject $object, eZContentObjectVersion $version, $language, array $fields )
+    public function writeFields( eZContentObject $object, eZContentObjectVersion $version, $language, array $fields, array $options = array() )
     {
         if ( (int) $version->attribute( 'status' ) !== eZContentObjectVersion::STATUS_DRAFT )
             throw new expAiException( 'Only drafts can be written.', 'version status ' . $version->attribute( 'status' ) );
@@ -209,6 +210,22 @@ class expAiContentWriter
             if ( $db->transactionCounter() > 0 )
                 $db->rollback();
             throw $e;
+        }
+        if ( !array_key_exists( 'provenance', $options ) || $options['provenance'] )
+        {
+            $objectID = (int) $object->attribute( 'id' );
+            $number = (int) $version->attribute( 'version' );
+            $log = expAiDraftLog::fetchByVersion( $objectID, $number );
+            $logID = $log ? (int) $log->attribute( 'id' ) : 0;
+            $source = isset( $options['source'] ) ? (string) $options['source'] : 'panel';
+            foreach ( $result['written'] as $identifier )
+            {
+                $attribute = $dataMap[$identifier];
+                // as stored: the value read back, not the one in memory
+                $stored = eZContentObjectAttribute::fetch( (int) $attribute->attribute( 'id' ), (int) $attribute->attribute( 'version' ), $language );
+                expAiFieldProvenance::recordWritten( $objectID, $number, $language, (int) $attribute->attribute( 'contentclassattribute_id' ),
+                    expAiFieldProvenance::fingerprint( $stored ?: $attribute ), $logID, (int) eZUser::currentUserID(), $source );
+            }
         }
         $this->updateName( $object, $version, $language );
         return $result;

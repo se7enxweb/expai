@@ -1234,6 +1234,132 @@ $schema = array (
       ),
     ),
   ),
+  'expai_field_provenance' => 
+  array (
+    'name' => 'expai_field_provenance',
+    'fields' => 
+    array (
+      'contentclassattribute_id' => 
+      array (
+        'length' => 11,
+        'type' => 'int',
+        'not_null' => '1',
+        'default' => 0,
+      ),
+      'contentobject_id' => 
+      array (
+        'length' => 11,
+        'type' => 'int',
+        'not_null' => '1',
+        'default' => 0,
+      ),
+      'created' => 
+      array (
+        'length' => 11,
+        'type' => 'int',
+        'not_null' => '1',
+        'default' => 0,
+      ),
+      'draft_log_id' => 
+      array (
+        'length' => 11,
+        'type' => 'int',
+        'not_null' => '1',
+        'default' => 0,
+      ),
+      'id' => 
+      array (
+        'type' => 'auto_increment',
+        'default' => false,
+      ),
+      'language_code' => 
+      array (
+        'length' => 20,
+        'type' => 'varchar',
+        'not_null' => '1',
+        'default' => '',
+      ),
+      'modified' => 
+      array (
+        'length' => 11,
+        'type' => 'int',
+        'not_null' => '1',
+        'default' => 0,
+      ),
+      'proposed_hash' => 
+      array (
+        'length' => 40,
+        'type' => 'char',
+        'not_null' => '1',
+        'default' => '',
+      ),
+      'source' => 
+      array (
+        'length' => 20,
+        'type' => 'varchar',
+        'not_null' => '1',
+        'default' => '',
+      ),
+      'state' => 
+      array (
+        'length' => 20,
+        'type' => 'varchar',
+        'not_null' => '1',
+        'default' => '',
+      ),
+      'user_id' => 
+      array (
+        'length' => 11,
+        'type' => 'int',
+        'not_null' => '1',
+        'default' => 0,
+      ),
+      'value_hash' => 
+      array (
+        'length' => 40,
+        'type' => 'char',
+        'not_null' => '1',
+        'default' => '',
+      ),
+      'version' => 
+      array (
+        'length' => 11,
+        'type' => 'int',
+        'not_null' => '1',
+        'default' => 0,
+      ),
+    ),
+    'indexes' => 
+    array (
+      'PRIMARY' => 
+      array (
+        'type' => 'primary',
+        'fields' => 
+        array (
+          0 => 'id',
+        ),
+      ),
+      'expai_field_provenance_field' => 
+      array (
+        'type' => 'unique',
+        'fields' => 
+        array (
+          0 => 'contentobject_id',
+          1 => 'language_code',
+          2 => 'contentclassattribute_id',
+          3 => 'version',
+        ),
+      ),
+      'expai_field_provenance_log' => 
+      array (
+        'type' => 'non-unique',
+        'fields' => 
+        array (
+          0 => 'draft_log_id',
+        ),
+      ),
+    ),
+  ),
   'expai_followup' => 
   array (
     'name' => 'expai_followup',

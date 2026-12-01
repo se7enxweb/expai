@@ -275,11 +275,18 @@ class expAiDraftRevert
         foreach ( array_keys( $values ) as $identifier )
             $names[] = $attributes[$identifier]['name'];
         $result = expAiDiff::writeDraft( $this->object, $this->language, $values, $types, array(
-            'reuse_version' => $versionNo, 'source' => self::SOURCE, 'thread_id' => (int) $this->log->attribute( 'thread_id' ),
+            'reuse_version' => $versionNo, 'source' => self::SOURCE, 'provenance' => false, 'thread_id' => (int) $this->log->attribute( 'thread_id' ),
             'model' => (string) $this->log->attribute( 'model' ), 'provider' => (string) $this->log->attribute( 'provider' ),
             'prompt_summary' => 'Reverted ' . $reverted . ' part(s) of ' . implode( ', ', $names ) ) );
         if ( (int) $result['version'] !== $versionNo )
             throw new expAiException( 'The draft could not be written.', 'revert wrote version ' . (int) $result['version'] . ' instead of ' . $versionNo );
+        // the restored fields carry the mark they had in the base version, not the one of the draft they come from
+        $dataMap = $this->object->fetchDataMap( $versionNo, $this->language );
+        $base = $this->baseVersion();
+        foreach ( array_keys( $values ) as $identifier )
+            if ( isset( $dataMap[$identifier] ) )
+                expAiFieldProvenance::restoreFrom( (int) $this->object->attribute( 'id' ), $versionNo, $base, $this->language,
+                    (int) $dataMap[$identifier]->attribute( 'contentclassattribute_id' ) );
         // the version object of this instance is stale after the write
         $this->version = $this->object->version( $versionNo );
         return array( 'status' => 'reverted', 'written' => $result['written'], 'errors' => $result['errors'], 'skipped' => $result['skipped'],

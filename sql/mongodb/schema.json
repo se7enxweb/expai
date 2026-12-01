@@ -245,6 +245,40 @@
             ]
         },
         {
+            "name": "expai_field_provenance",
+            "indexes": [
+                {
+                    "keys": {
+                        "id": 1
+                    },
+                    "options": {
+                        "unique": true,
+                        "name": "PRIMARY"
+                    }
+                },
+                {
+                    "keys": {
+                        "contentobject_id": 1,
+                        "language_code": 1,
+                        "contentclassattribute_id": 1,
+                        "version": 1
+                    },
+                    "options": {
+                        "unique": true,
+                        "name": "expai_field_provenance_field"
+                    }
+                },
+                {
+                    "keys": {
+                        "draft_log_id": 1
+                    },
+                    "options": {
+                        "name": "expai_field_provenance_log"
+                    }
+                }
+            ]
+        },
+        {
             "name": "expai_followup",
             "indexes": [
                 {

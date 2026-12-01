@@ -173,3 +173,20 @@ Tested in the admin4l, admin4 and admin3 designs and the editor siteaccess (the 
 blocks, see design/admin/templates/content/edit.tpl and edit_attribute.tpl): the hook and the
 `.ezcca-edit-<identifier>` blocks are the same in all of them. A design whose edit form does not include
 `AdditionalTemplates[]` gets neither the area nor the buttons.
+
+## The provenance mark
+
+The mark "AI — check" of a field written by AI (`doc/field-provenance.md`) uses two hooks of content.ini:
+
+```ini
+[EditSettings]
+AttributeTemplates[]=content/edit/expai_provenance.tpl
+
+[AdminPreviewSettings]
+AttributeTemplates[]=content/view/expai_provenance.tpl
+```
+
+The first is the edit form's hook above. The second is read by the admin4 full view
+(`node/view/admin_preview.tpl`), which includes each template after a field's label with `$attribute` and `$node`.
+A class-specific `admin_preview` override must include that list itself (the default template shows how), otherwise
+the full view of that class shows no mark. Neither template depends on `expai/write` or the master switch.

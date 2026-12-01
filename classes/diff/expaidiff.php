@@ -651,7 +651,8 @@ class expAiDiff
         }
         if ( $plain )
         {
-            $written = $writer->writeFields( $object, $version, $language, $plain );
+            // recorded below, once the draft log row exists
+            $written = $writer->writeFields( $object, $version, $language, $plain, array( 'provenance' => false ) );
             $result['written'] = array_merge( $result['written'], $written['written'] );
             $result['skipped'] += $written['skipped'];
             $result['errors'] += $written['errors'];
@@ -661,7 +662,7 @@ class expAiDiff
         $node = $object->attribute( 'main_node' );
         $config = isset( $options['config'] ) && $options['config'] instanceof expAiConfig ? $options['config'] : expAiConfig::instance();
         $model = isset( $options['model'] ) ? (string) $options['model'] : '';
-        expAiDraftLog::record( array(
+        $log = expAiDraftLog::record( array(
             'contentobject_id' => (int) $object->attribute( 'id' ), 'version' => $versionNo,
             'user_id' => (int) eZUser::currentUserID(), 'node_id' => $node ? (int) $node->attribute( 'node_id' ) : 0,
             'parent_node_id' => $node ? (int) $node->attribute( 'parent_node_id' ) : 0, 'language_code' => $language,
@@ -670,6 +671,19 @@ class expAiDiff
             'job_uuid' => isset( $options['job_uuid'] ) ? (string) $options['job_uuid'] : '',
             'thread_id' => isset( $options['thread_id'] ) ? (int) $options['thread_id'] : 0, 'change_id' => isset( $options['change_id'] ) ? (int) $options['change_id'] : 0,
             'prompt_summary' => isset( $options['prompt_summary'] ) ? (string) $options['prompt_summary'] : '' ) );
+        if ( !array_key_exists( 'provenance', $options ) || $options['provenance'] )
+        {
+            $objectID = (int) $object->attribute( 'id' );
+            $source = isset( $options['source'] ) ? (string) $options['source'] : 'diff';
+            foreach ( $result['written'] as $identifier )
+            {
+                $attribute = $dataMap[$identifier];
+                // as stored: the value read back, not the one in memory
+                $stored = eZContentObjectAttribute::fetch( (int) $attribute->attribute( 'id' ), (int) $attribute->attribute( 'version' ), $language );
+                expAiFieldProvenance::recordWritten( $objectID, $versionNo, $language, (int) $attribute->attribute( 'contentclassattribute_id' ),
+                    expAiFieldProvenance::fingerprint( $stored ?: $attribute ), $log ? (int) $log->attribute( 'id' ) : 0, (int) eZUser::currentUserID(), $source );
+            }
+        }
         return $result + array( 'version' => $versionNo, 'language' => $language, 'created' => $created );
     }
 }

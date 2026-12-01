@@ -75,6 +75,7 @@
             'review_changed', 'The field changed while the answer was written.'|i18n( 'extension/expai/edit' ),
             'review_lost', '%list would be lost.'|i18n( 'extension/expai/edit' ),
             'review_count', '%count answer(s) not written: review them at their fields.'|i18n( 'extension/expai/edit' ),
+            'left_alone', 'Left alone (written or checked by a person): %list'|i18n( 'extension/expai/edit' ),
             'apply_anyway', 'Apply anyway'|i18n( 'extension/expai/edit' ),
             'keep_original', 'Keep the original'|i18n( 'extension/expai/edit' ),
             'copy_text', 'Copy text'|i18n( 'extension/expai/edit' ),

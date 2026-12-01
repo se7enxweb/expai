@@ -803,3 +803,9 @@ a.exp-ai-help-link:focus-visible { outline: 2px solid var(--exp-ai-accent); outl
     .exp-ai-chip { border: 1px solid ButtonText; }
     .exp-ai-palette-list [role="option"].exp-ai-active, .exp-ai-palette-list [role="option"]:hover { outline: 2px solid Highlight; }
 }
+
+/* the mark "AI - check" of a field (doc/field-provenance.md) and its live region */
+.exp-ai-provenance { margin: 0.35em 0; font-size: 0.86em; }
+.exp-ai-provenance-badge { display: inline-block; padding: 0 0.5em; border: 1px solid currentColor; border-radius: 999px; font-weight: 600; color: var(--exp-ai-accent-text); }
+.exp-ai-provenance-checked { margin-left: 0.4em; }
+.exp-ai-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

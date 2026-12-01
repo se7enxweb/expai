@@ -56,6 +56,26 @@ class expAiSchemaTest extends expAiCoreTestCase
         $this->assertSame( expAiSchema::definition()['expai_usage_log'], $schema['expai_usage_log'] );
     }
 
+    public function testFieldProvenanceTable(): void
+    {
+        $table = expAiSchema::definition()['expai_field_provenance'] ?? null;
+        $this->assertNotNull( $table, 'the per-field provenance table is defined' );
+        foreach ( array( 'draft_log_id', 'contentobject_id', 'version', 'language_code', 'contentclassattribute_id',
+                         'state', 'proposed_hash', 'value_hash', 'source', 'user_id', 'created', 'modified' ) as $field )
+            $this->assertArrayHasKey( $field, $table['fields'], $field );
+        $this->assertSame( 'char', $table['fields']['proposed_hash']['type'] );
+        $this->assertSame( 40, (int) $table['fields']['value_hash']['length'] );
+        $unique = $table['indexes']['expai_field_provenance_field'];
+        $this->assertSame( 'unique', $unique['type'] );
+        $this->assertSame( array( 'contentobject_id', 'language_code', 'contentclassattribute_id', 'version' ), $unique['fields'] );
+        $this->assertSame( array( 'draft_log_id' ), $table['indexes']['expai_field_provenance_log']['fields'] );
+
+        $base = dirname( __DIR__, 4 );
+        $this->assertStringContainsString( 'expai_field_provenance', file_get_contents( $base . '/share/db_schema.dba' ) );
+        foreach ( array( 'mysql', 'postgresql', 'sqlite', 'oracle' ) as $engine )
+            $this->assertStringContainsString( 'expai_field_provenance', file_get_contents( $base . "/sql/$engine/schema.sql" ), $engine );
+    }
+
     public function testSqlOfEachEngine(): void
     {
         $this->assertNull( expAiSchema::handler( 'db2', array() ) );

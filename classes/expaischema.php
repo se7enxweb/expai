@@ -15,6 +15,7 @@
  *
  *   expai_draft_log     one row per version the assistant wrote or filled ("Exponential Intelligence" label)
  *   expai_conversation  the conversation of one user on one node (the full view panel)
+ *   expai_field_provenance  one row per field of a version: proposed, written by the assistant, or checked
  *   expai_usage_log     one row per request to a model
  *   expai_probe_result  the results of bin/php/expaiprobe.php per model alias (the write gate reads them)
  *
@@ -151,6 +152,29 @@ class expAiSchema
                     'expai_draft_log_object' => array( 'type' => 'non-unique', 'fields' => array( 'contentobject_id', 'version' ) ),
                     'expai_draft_log_user' => array( 'type' => 'non-unique', 'fields' => array( 'user_id', 'status' ) ),
                     'expai_draft_log_node' => array( 'type' => 'non-unique', 'fields' => array( 'node_id' ) ),
+                ),
+            ),
+            'expai_field_provenance' => array(
+                'name' => 'expai_field_provenance',
+                'fields' => array(
+                    'contentclassattribute_id' => $int,
+                    'contentobject_id' => $int,
+                    'created' => $int,
+                    'draft_log_id' => $int,
+                    'id' => array( 'type' => 'auto_increment', 'default' => false ),
+                    'language_code' => $varchar( 20 ),
+                    'modified' => $int,
+                    'proposed_hash' => array( 'length' => 40, 'type' => 'char', 'not_null' => '1', 'default' => '' ),
+                    'source' => $varchar( 20 ),
+                    'state' => $varchar( 20 ),
+                    'user_id' => $int,
+                    'value_hash' => array( 'length' => 40, 'type' => 'char', 'not_null' => '1', 'default' => '' ),
+                    'version' => $int,
+                ),
+                'indexes' => array(
+                    'PRIMARY' => $primary,
+                    'expai_field_provenance_field' => array( 'type' => 'unique', 'fields' => array( 'contentobject_id', 'language_code', 'contentclassattribute_id', 'version' ) ),
+                    'expai_field_provenance_log' => array( 'type' => 'non-unique', 'fields' => array( 'draft_log_id' ) ),
                 ),
             ),
             'expai_probe_result' => array(

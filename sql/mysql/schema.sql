@@ -109,6 +109,25 @@ CREATE TABLE expai_draft_log (
   KEY expai_draft_log_package ( package_uuid )
 ) ENGINE=InnoDB;
 
+CREATE TABLE expai_field_provenance (
+  contentclassattribute_id int(11) NOT NULL DEFAULT '0',
+  contentobject_id int(11) NOT NULL DEFAULT '0',
+  created int(11) NOT NULL DEFAULT '0',
+  draft_log_id int(11) NOT NULL DEFAULT '0',
+  id int(11) NOT NULL AUTO_INCREMENT,
+  language_code varchar(20) NOT NULL DEFAULT '',
+  modified int(11) NOT NULL DEFAULT '0',
+  proposed_hash char(40) NOT NULL DEFAULT '',
+  source varchar(20) NOT NULL DEFAULT '',
+  state varchar(20) NOT NULL DEFAULT '',
+  user_id int(11) NOT NULL DEFAULT '0',
+  value_hash char(40) NOT NULL DEFAULT '',
+  version int(11) NOT NULL DEFAULT '0',
+  PRIMARY KEY ( id ),
+  UNIQUE KEY expai_field_provenance_field ( contentobject_id, language_code, contentclassattribute_id, version ),
+  KEY expai_field_provenance_log ( draft_log_id )
+) ENGINE=InnoDB;
+
 CREATE TABLE expai_probe_result (
   created int(11) NOT NULL DEFAULT '0',
   details longtext,

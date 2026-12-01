@@ -42,6 +42,10 @@ Select drafts with their checkboxes, then:
   sent" (an approval workflow might apply), or "Published at once when sent (no approval applies)". The line above
   the buttons sums it up, and a confirmation repeats it.
 
+Who sees the tab: users with the permission `expai/write` who may edit the node or create below it. A user who may only
+create below the node gets the conversation, the drafts and the threads, but not the sections that rewrite the node
+(translations, chains); the introduction says so.
+
 ## 2. In the edit form
 
 When you edit content, the form has an **Exponential Intelligence** area at the top (open it with **Show**) and small
@@ -50,6 +54,12 @@ buttons next to the text fields.
 **Fill the fields.** Describe what to write ("A short article about the opening of our new office, friendly tone,
 about 200 words") and press **Fill the fields**. The fields it fills are highlighted. **Undo** puts the previous
 values back.
+
+Fields a person wrote or checked are left alone: a small provenance badge next to a field shows whether the assistant wrote it
+(AI), a person wrote it, or a person confirmed it with **Checked**. **Fill the fields** skips fields that are
+written or checked by a person and lists them in the note ("Left alone (written or checked by a person): …"). A
+button next to one field (Write, Rewrite, …) is your decision and does write that field, even if it was checked.
+Naming a protected field in the fill box does not change that; use the field's own button.
 
 **Per field.** Next to a text field:
 
