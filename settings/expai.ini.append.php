@@ -572,7 +572,8 @@ OutputShareOfMax=0.5
 
 [QueueSettings]
 # Classes that apply the answer of a queued request: Appliers[<name>]=<class implementing expAiRequestApplier>
-Appliers[]
+# No "Appliers[]" reset here: other extensions add their appliers in their own expai.ini.append.php, and a reset in
+# this file would drop every one loaded before it (any extension activated after expai).
 # The longest answer kept in a job's checkpoint, in bytes
 MaxStoredAnswerBytes=200000
 
