@@ -158,3 +158,5 @@ the admin, admin3 and admin4 designs, on Apache and on Velocity.
 - Source: https://github.com/se7enxweb/expai
 - Exponential: https://github.com/se7enxweb/exponential
 - Anthropic API documentation: https://docs.anthropic.com/
+
+**Official status:** Officially Supported for Exponential 6.
