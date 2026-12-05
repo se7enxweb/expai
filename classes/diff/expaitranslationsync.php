@@ -840,6 +840,10 @@ class expAiTranslationSync
         self::saveState( (int) $object->attribute( 'id' ), $target, array( 'state' => 'draft', 'draft_version' => (int) $written['version'],
                                                                             'draft_source_version' => (int) $params['to_version'], 'error' => '',
                                                                             'written' => $written['written'] ) );
+        // the event translation.ready of the API contract's set translation, where that set is served
+        if ( class_exists( 'expAiTranslationApiOperations' ) )
+            expAiTranslationApiOperations::noteReady( (int) $object->attribute( 'id' ), $target, (string) $params['source'], (string) $params['mode'], $uuid,
+                                                      (int) $written['version'] );
         return array( 'draft_version' => (int) $written['version'], 'language' => $target, 'written' => $written['written'],
                       'skipped' => $written['skipped'], 'errors' => $written['errors'] );
     }
