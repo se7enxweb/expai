@@ -33,9 +33,17 @@ $provider = new expAiApiOperations();
 $operations = $provider->operations();
 $schemas = $provider->schemas();
 $check( 'the set is ai', $provider->set(), 'ai' );
-$check( 'three operations', array_column( $operations, 'id' ), array( 'ai.models', 'ai.usage', 'ai.status' ) );
-$check( 'all internal, GET, behind an expai policy',
-        count( array_filter( $operations, function ( $o ) { return !empty( $o['internal'] ) && $o['http'][0] === 'GET' && $o['policy'][0] === 'expai'; } ) ), 3 );
+$check( 'six operations', array_column( $operations, 'id' ), array( 'ai.models', 'ai.usage', 'ai.status', 'ai.fieldActions', 'ai.fieldAction', 'ai.fill' ) );
+$check( 'all internal, behind an expai policy',
+        count( array_filter( $operations, function ( $o ) { return !empty( $o['internal'] ) && $o['policy'][0] === 'expai'; } ) ), 6 );
+$byId = array_column( $operations, null, 'id' );
+$check( 'the reads are GET, the generations POST mutations with the edit scope and expai/write',
+        array_map( function ( $o ) { return array( $o['http'][0], $o['kind'] ?? 'query', $o['scope'] ?? '', $o['policy'][1] ); }, array( $byId['ai.fieldActions'], $byId['ai.fieldAction'], $byId['ai.fill'] ) ),
+        array( array( 'GET', 'query', '', 'write' ), array( 'POST', 'mutation', 'edit', 'write' ), array( 'POST', 'mutation', 'edit', 'write' ) ) );
+$check( 'the generations work on a draft by object, version (and field)',
+        array( $byId['ai.fieldAction']['http'][1], $byId['ai.fill']['http'][1] ),
+        array( '/drafts/{objectId}/{version}/fields/{attributeId}/action', '/drafts/{objectId}/{version}/fill' ) );
+$check( 'the provider version is 2', $provider->version(), '2' );
 $check( 'schemas named Ai*', count( array_filter( array_keys( $schemas ), function ( $n ) { return strpos( $n, 'Ai' ) === 0; } ) ), count( $schemas ) );
 $refs = array();
 array_walk_recursive( $operations, function ( $v, $k ) use ( &$refs ) { if ( $k === '$ref' ) $refs[] = $v; } );
@@ -61,6 +69,17 @@ $check( 'totals', array( $usage['requests'], $usage['inputTokens'], $usage['outp
 $check( 'an unknown cost makes the total unknown', $usage['cost'], null );
 $check( 'per model, most requests first', array_column( $usage['models'], 'model' ), array( 'a', 'b' ) );
 $check( 'the cost of a model with prices', $usage['models'][0]['cost'], 0.75 );
+$check( 'a fallback without its labels and notice', expAiApiOperations::fallbackAnswer( array( 'requested' => 'a.x', 'requested_label' => 'X', 'used' => 'b.y', 'used_label' => 'Y', 'reason' => 'busy', 'notice' => 'n' ) ),
+        array( 'requested' => 'a.x', 'used' => 'b.y', 'reason' => 'busy' ) );
+$check( 'no fallback is null', expAiApiOperations::fallbackAnswer( null ), null );
+$check( 'the usage row of a record', array( expAiApiOperations::usageId( array( 'usage_id' => 12, 'log' => 'expai/log/(request)/12' ) ), expAiApiOperations::usageId( null ) ), array( 12, null ) );
+$fill = expAiApiOperations::fillAnswer( array( 'fields' => array( array( 'identifier' => 'title', 'attribute_id' => 5, 'datatype' => 'ezstring', 'value' => 'T' ),
+                                                                  array( 'identifier' => 'secret_note', 'attribute_id' => 6, 'datatype' => 'eztext', 'value' => 'S' ) ),
+                                               'kept' => array( array( 'identifier' => 'intro', 'name' => 'Intro' ), array( 'identifier' => 'secret_note', 'name' => 'Secret' ) ),
+                                               'note' => 'ok', 'fallback' => null, 'record' => array( 'usage_id' => 3 ) ),
+                                        function ( $identifier ) { return $identifier !== 'secret_note'; } );
+$check( 'fill answers only the fields the API may show', array( array_column( $fill['fields'], 'identifier' ), array_column( $fill['kept'], 'identifier' ), $fill['usageId'] ),
+        array( array( 'title' ), array( 'intro' ), 3 ) );
 $check( 'no rows: zero', expAiApiOperations::usageOf( array(), 0, 1, 'USD' )['cost'], 0.0 );
 
 echo ( $failures ? "FAIL $failures of $checks checks\n" : "PASS $checks checks\n" );
