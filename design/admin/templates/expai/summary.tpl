@@ -25,6 +25,7 @@
             <div><dt>{'Editor presets and Improve menu'|i18n( 'extension/expai/summary' )}</dt><dd>{if $summary.switches.presets}{$yes}{else}{$no}{/if}</dd></div>
             <div><dt>{'Vector workspace'|i18n( 'extension/expai/summary' )}</dt><dd>{if $summary.switches.vector}{$yes}{else}{$no}{/if}</dd></div>
             <div><dt>{'Translation sync'|i18n( 'extension/expai/summary' )}</dt><dd>{if $summary.switches.translation_sync}{$yes}{else}{$no}{/if}</dd></div>
+            <div><dt>{'Layout proposals'|i18n( 'extension/expai/summary' )}</dt><dd>{if $summary.switches.layouts}{$yes}{else}{$no}{/if}</dd></div>
             <div><dt>{'Users may choose a model'|i18n( 'extension/expai/summary' )}</dt><dd>{if $summary.switches.user_model_choice}{$yes}{else}{$no}{/if}</dd></div>
 {if is_set( $summary.switches.service_tools )}
             <div><dt>{'Service tools'|i18n( 'extension/expai/summary' )}</dt><dd>{if $summary.switches.service_tools}{$yes}{else}{$no}{/if}</dd></div>

@@ -1844,4 +1844,30 @@ MinSamples=5
 [ModelStats]
 CacheSeconds=60
 
+# The prompt panel of the layout editor (doc/layouts.md): an editor describes a page, a model proposes the blocks as a
+# layout spec (explayouts_core), the layout spec service checks it, the panel shows the changes, and "Apply as draft"
+# writes them to the layout's draft. Publishing stays in the editor. The panel shows only with the layout spec service
+# of explayouts_core, explayouts_ui_api 1.3.45 or later, [AISettings] Enabled, a provider that can be called, and for
+# users with expai/layouts and explayouts_ui_api/edit; the editor works the same without it.
+[LayoutSettings]
+Enabled=true
+# The longest description, in characters
+MaxPromptLength=2000
+# The output budget of one answer (a reasoning model gets at least the reasoning minimum)
+MaxTokens=8000
+# How often a spec that fails the checks goes back to the model with the errors (0-3)
+RepairAttempts=1
+# The rate limit per user: at most RateLimitRequests model requests of the panel in RateLimitWindow seconds
+# (a repair counts as a request; 0 switches it off). [Limits] apply on top, as to every request.
+RateLimitRequests=20
+RateLimitWindow=600
+# Keep the description, the outcome and the proposed spec with the request's row in the usage log (request_debug;
+# never a key or the system prompt). disabled: only the usual numbers of the row.
+LogPrompts=enabled
+# The longest block type list and current layout sent with a request, in bytes of JSON
+MaxCatalogBytes=60000
+MaxCurrentBytes=40000
+# House rules added to the instructions of the model (one line), e.g. "Every page ends with a call to action."
+ExtraInstructions=
+
 */ ?>

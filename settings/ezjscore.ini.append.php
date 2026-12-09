@@ -56,4 +56,10 @@ Functions[]=expai
 Class=expAiRunWatch
 Functions[]=expai
 
+# The prompt panel of the layout editor: expailayouts::generate|apply (classes/layouts/expailayoutsserverfunctions.php).
+# The function list "expai"; each function checks expai/layouts and explayouts_ui_api/edit.
+[ezjscServer_expailayouts]
+Class=expAiLayoutsServerFunctions
+Functions[]=expai
+
 */ ?>
