@@ -6918,4 +6918,183 @@
     </message>
 </context>
 <!-- expai translation services: end -->
+<!-- expai layouts: begin -->
+<context>
+    <name>extension/expai/layouts</name>
+    <message>
+        <source>Describe the page</source>
+        <translation>Seite beschreiben</translation>
+    </message>
+    <message>
+        <source>Describe the page and let Exponential Intelligence propose its blocks</source>
+        <translation>Beschreiben Sie die Seite und lassen Sie Exponential Intelligence ihre Blöcke vorschlagen</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>What should this layout hold?</source>
+        <translation>Was soll dieses Layout enthalten?</translation>
+    </message>
+    <message>
+        <source>For example: a landing page with a hero, three features and a contact form. The proposal changes only the draft; you review and publish it in the editor.</source>
+        <translation>Zum Beispiel: eine Landingpage mit einem Hero-Bereich, drei Vorteilen und einem Kontaktformular. Der Vorschlag ändert nur den Entwurf; Sie prüfen und veröffentlichen ihn im Editor.</translation>
+    </message>
+    <message>
+        <source>Create proposal</source>
+        <translation>Vorschlag erstellen</translation>
+    </message>
+    <message>
+        <source>Creating the proposal ...</source>
+        <translation>Der Vorschlag wird erstellt ...</translation>
+    </message>
+    <message>
+        <source>Apply as draft</source>
+        <translation>Als Entwurf übernehmen</translation>
+    </message>
+    <message>
+        <source>Applying ...</source>
+        <translation>Wird übernommen ...</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>Verwerfen</translation>
+    </message>
+    <message>
+        <source>Changes to the draft</source>
+        <translation>Änderungen am Entwurf</translation>
+    </message>
+    <message>
+        <source>The proposal changes nothing.</source>
+        <translation>Der Vorschlag ändert nichts.</translation>
+    </message>
+    <message>
+        <source>%added added, %removed removed, %changed changed</source>
+        <translation>%added hinzugefügt, %removed entfernt, %changed geändert</translation>
+    </message>
+    <message>
+        <source>Notes of the checks</source>
+        <translation>Hinweise der Prüfung</translation>
+    </message>
+    <message>
+        <source>Problems found</source>
+        <translation>Gefundene Probleme</translation>
+    </message>
+    <message>
+        <source>The proposal is in the draft. The editor reloads the layout now; review it and publish it as usual.</source>
+        <translation>Der Vorschlag ist im Entwurf. Der Editor lädt das Layout jetzt neu; prüfen und veröffentlichen Sie es wie gewohnt.</translation>
+    </message>
+    <message>
+        <source>Open a layout to describe its page.</source>
+        <translation>Öffnen Sie ein Layout, um seine Seite zu beschreiben.</translation>
+    </message>
+    <message>
+        <source>The request failed. Please try again.</source>
+        <translation>Die Anfrage ist fehlgeschlagen. Bitte versuchen Sie es erneut.</translation>
+    </message>
+    <message>
+        <source>The description is too long.</source>
+        <translation>Die Beschreibung ist zu lang.</translation>
+    </message>
+    <message>
+        <source>Model: %model</source>
+        <translation>Modell: %model</translation>
+    </message>
+    <message>
+        <source>Optional: the editor works the same without it.</source>
+        <translation>Optional: Der Editor funktioniert ohne diese Funktion genauso.</translation>
+    </message>
+    <message>
+        <source>Added:</source>
+        <translation>Hinzugefügt:</translation>
+    </message>
+    <message>
+        <source>Removed:</source>
+        <translation>Entfernt:</translation>
+    </message>
+    <message>
+        <source>Changed:</source>
+        <translation>Geändert:</translation>
+    </message>
+    <message>
+        <source>Kept:</source>
+        <translation>Unverändert:</translation>
+    </message>
+</context>
+<context>
+    <name>extension/expai/error</name>
+    <message>
+        <source>Please describe the page you want.</source>
+        <translation>Bitte beschreiben Sie die gewünschte Seite.</translation>
+    </message>
+    <message>
+        <source>The description is too long (at most %max characters).</source>
+        <translation>Die Beschreibung ist zu lang (höchstens %max Zeichen).</translation>
+    </message>
+    <message>
+        <source>The layout type of this layout is not known.</source>
+        <translation>Der Layouttyp dieses Layouts ist unbekannt.</translation>
+    </message>
+    <message>
+        <source>Layouts of this kind cannot be changed from a description.</source>
+        <translation>Layouts dieser Art können nicht aus einer Beschreibung geändert werden.</translation>
+    </message>
+    <message>
+        <source>The data policy of this site does not allow the model %model for this request.</source>
+        <translation>Die Datenrichtlinie dieser Website erlaubt das Modell %model für diese Anfrage nicht.</translation>
+    </message>
+    <message>
+        <source>The proposal of Exponential Intelligence did not pass the checks of the layout. Please rephrase the description and try again.</source>
+        <translation>Der Vorschlag von Exponential Intelligence hat die Prüfung des Layouts nicht bestanden. Bitte formulieren Sie die Beschreibung um und versuchen Sie es erneut.</translation>
+    </message>
+    <message>
+        <source>You may not change this layout.</source>
+        <translation>Sie dürfen dieses Layout nicht ändern.</translation>
+    </message>
+    <message>
+        <source>The layout was not found.</source>
+        <translation>Das Layout wurde nicht gefunden.</translation>
+    </message>
+    <message>
+        <source>The layout was changed in the meantime. Please create the proposal again.</source>
+        <translation>Das Layout wurde inzwischen geändert. Bitte erstellen Sie den Vorschlag erneut.</translation>
+    </message>
+    <message>
+        <source>The layout service is not installed completely. Please tell the administrator.</source>
+        <translation>Der Layout-Dienst ist nicht vollständig installiert. Bitte informieren Sie den Administrator.</translation>
+    </message>
+    <message>
+        <source>The layout service refused the request.</source>
+        <translation>Der Layout-Dienst hat die Anfrage abgelehnt.</translation>
+    </message>
+    <message>
+        <source>You have asked for many layout proposals in a short time. Please wait %minutes minutes and try again.</source>
+        <translation>Sie haben in kurzer Zeit viele Layout-Vorschläge angefordert. Bitte warten Sie %minutes Minuten und versuchen Sie es erneut.</translation>
+    </message>
+    <message>
+        <source>Layout proposals are switched off.</source>
+        <translation>Layout-Vorschläge sind ausgeschaltet.</translation>
+    </message>
+    <message>
+        <source>You do not have access to layout proposals.</source>
+        <translation>Sie haben keinen Zugriff auf Layout-Vorschläge.</translation>
+    </message>
+    <message>
+        <source>Open a layout to describe its page.</source>
+        <translation>Öffnen Sie ein Layout, um seine Seite zu beschreiben.</translation>
+    </message>
+    <message>
+        <source>This proposal is no longer available. Please create it again.</source>
+        <translation>Dieser Vorschlag ist nicht mehr verfügbar. Bitte erstellen Sie ihn erneut.</translation>
+    </message>
+</context>
+<context>
+    <name>extension/expai/summary</name>
+    <message>
+        <source>Layout proposals</source>
+        <translation>Layout-Vorschläge</translation>
+    </message>
+</context>
+<!-- expai layouts: end -->
 </TS>

@@ -93,6 +93,7 @@ class expAiSummary
             'presets' => $c->flag( 'EditPresets', 'Enabled', true ),
             'vector' => $c->flag( 'VectorSettings', 'Enabled', true ),
             'translation_sync' => $c->flag( 'TranslationSync', 'Enabled', false ),
+            'layouts' => $c->flag( 'LayoutSettings', 'Enabled', true ),
             'mcp_bridge' => $c->flag( 'McpBridge', 'Enabled', false ),
             'user_model_choice' => $c->modelChoiceEnabled(),
         );

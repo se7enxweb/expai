@@ -685,6 +685,11 @@ Translate and the chain step translate. Without a `[TranslationSettings]` group:
 
 The field action is `[FieldAction_translate] Handler=expAiTranslateFieldAction` (purpose `field`).
 
+## [LayoutSettings]: the prompt panel of the layout editor
+
+`Enabled`, `MaxPromptLength`, `MaxTokens`, `RepairAttempts`, `RateLimitRequests`, `RateLimitWindow`, `LogPrompts`,
+`MaxCatalogBytes`, `MaxCurrentBytes`, `ExtraInstructions`: see [layouts.md](layouts.md#settings).
+
 ## [AltTextSettings]: alt text for images
 
 See [alt-text.md](alt-text.md). The button is the field action `[FieldAction_alt_text]` (`Handler=expAiAltTextFieldAction`,

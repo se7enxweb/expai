@@ -43,6 +43,10 @@ Version 0.0.1.3. What is new: [doc/changelog/0.0.1.3.md](doc/changelog/0.0.1.3.m
   [doc/presets.md](doc/presets.md)).
 - **Alt text for images**: a vision model suggests the alt text of an image field, within the data policy; the
   "Missing alt text" report queues suggestions for a subtree as drafts ([doc/alt-text.md](doc/alt-text.md)).
+- **Describe the page** in the layout editor of Exponential Layouts: an editor describes a page in plain words,
+  the model proposes the blocks as a layout spec, the layout spec service checks it, the panel shows the changes and
+  **Apply as draft** writes them to the layout's draft for review and publishing in the editor. Optional: the editor
+  works the same without it ([doc/layouts.md](doc/layouts.md)).
 - **Vector**, the workspace of threads: scope, plan and write modes, model and lane per thread, runs in the
   background, live progress, staged review of every change per field and part before anything is written, plan mode
   with a cost estimate for bulk work, and a command palette (Ctrl/Cmd+K) ([doc/vector.md](doc/vector.md),

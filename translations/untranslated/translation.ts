@@ -6957,4 +6957,183 @@
     </message>
 </context>
 <!-- expai translation services: end -->
+<!-- expai layouts: begin -->
+<context>
+    <name>extension/expai/layouts</name>
+    <message>
+        <source>Describe the page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Describe the page and let Exponential Intelligence propose its blocks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>What should this layout hold?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>For example: a landing page with a hero, three features and a contact form. The proposal changes only the draft; you review and publish it in the editor.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Create proposal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Creating the proposal ...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Apply as draft</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Applying ...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Changes to the draft</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The proposal changes nothing.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%added added, %removed removed, %changed changed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Notes of the checks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Problems found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The proposal is in the draft. The editor reloads the layout now; review it and publish it as usual.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open a layout to describe its page.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The request failed. Please try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The description is too long.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Model: %model</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Optional: the editor works the same without it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Added:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Removed:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Changed:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Kept:</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>extension/expai/error</name>
+    <message>
+        <source>Please describe the page you want.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The description is too long (at most %max characters).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The layout type of this layout is not known.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Layouts of this kind cannot be changed from a description.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The data policy of this site does not allow the model %model for this request.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The proposal of Exponential Intelligence did not pass the checks of the layout. Please rephrase the description and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>You may not change this layout.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The layout was not found.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The layout was changed in the meantime. Please create the proposal again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The layout service is not installed completely. Please tell the administrator.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The layout service refused the request.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>You have asked for many layout proposals in a short time. Please wait %minutes minutes and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Layout proposals are switched off.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>You do not have access to layout proposals.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open a layout to describe its page.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This proposal is no longer available. Please create it again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>extension/expai/summary</name>
+    <message>
+        <source>Layout proposals</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<!-- expai layouts: end -->
 </TS>

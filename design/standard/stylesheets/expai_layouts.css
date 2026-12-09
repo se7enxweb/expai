@@ -1,0 +1,142 @@
+/* The prompt panel of the layout editor (expai, javascript/expai_layouts.js), an add-on of the editor page. Loaded after
+   the editor's stylesheets; every colour is one of the editor's tokens (--exled-*, explayouts-editor.css, defined for
+   light and dark), so the panel has no colour, token or radius of its own. The editor keeps one scheme in both modes
+   (dark chrome around a light canvas): the launcher sits on the chrome's colours, the panel on the canvas's. */
+
+.expai-ly-launcher {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 1040;
+    padding: 0.625rem 1rem;
+    border: 1px solid var(--exled-accent-hover);
+    border-radius: 999px;
+    background: var(--exled-accent);
+    color: var(--exled-on-accent);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25;
+    cursor: pointer;
+    box-shadow: 0 0.25rem 0.75rem color-mix(in srgb, var(--exled-scrim) 25%, transparent);
+}
+.expai-ly-launcher:hover { background: var(--exled-accent-hover); }
+.expai-ly-launcher:focus-visible { outline: 3px solid var(--exled-focus); outline-offset: 2px; }
+.expai-ly-launcher[hidden], .expai-ly-panel[hidden], .expai-ly-result[hidden] { display: none; }
+body.expai-ly-open .expai-ly-launcher { display: none; }
+
+.expai-ly-panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1050;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    box-sizing: border-box;
+    width: min(28rem, 100vw);
+    padding: 1rem 1.25rem 1.25rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--exled-canvas);
+    color: var(--exled-canvas-ink);
+    border-left: 1px solid var(--exled-placeholder);
+    box-shadow: -0.5rem 0 1.5rem color-mix(in srgb, var(--exled-scrim) 20%, transparent);
+    font-size: 0.875rem;
+    line-height: 1.45;
+}
+
+.expai-ly-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.expai-ly-title { margin: 0; font-size: 1.125rem; font-weight: 700; color: var(--exled-canvas-ink); }
+.expai-ly-subtitle { margin: 0 0 0.375rem; font-size: 0.9375rem; font-weight: 700; color: var(--exled-canvas-ink); }
+.expai-ly-close {
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    border: 1px solid var(--exled-placeholder);
+    border-radius: 0.375rem;
+    background: var(--exled-canvas);
+    color: var(--exled-canvas-ink);
+    font: inherit;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.expai-ly-close:hover { background: var(--exled-shade); }
+
+.expai-ly-form { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; }
+.expai-ly-label { font-weight: 600; color: var(--exled-canvas-ink); }
+.expai-ly-prompt {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 7rem;
+    padding: 0.5rem 0.625rem;
+    border: 1px solid var(--exled-muted);
+    border-radius: 0.375rem;
+    background: var(--exled-canvas);
+    color: var(--exled-canvas-ink);
+    font: inherit;
+    resize: vertical;
+}
+.expai-ly-hint, .expai-ly-optional, .expai-ly-model, .expai-ly-summary { margin: 0; color: var(--exled-muted); }
+.expai-ly-optional { margin-top: auto; padding-top: 0.5rem; border-top: 1px solid var(--exled-placeholder); font-size: 0.8125rem; }
+
+.expai-ly-button {
+    align-self: flex-start;
+    padding: 0.5rem 0.875rem;
+    border: 1px solid var(--exled-muted);
+    border-radius: 0.375rem;
+    background: var(--exled-canvas);
+    color: var(--exled-canvas-ink);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+.expai-ly-button:hover { background: var(--exled-shade); }
+.expai-ly-primary { border-color: var(--exled-accent-hover); background: var(--exled-accent); color: var(--exled-on-accent); }
+.expai-ly-primary:hover { background: var(--exled-accent-hover); }
+.expai-ly-button:disabled { opacity: 0.6; cursor: not-allowed; }
+.expai-ly-button:focus-visible, .expai-ly-close:focus-visible, .expai-ly-prompt:focus-visible { outline: 3px solid var(--exled-select); outline-offset: 2px; }
+
+.expai-ly-status { margin: 0; min-height: 1.25rem; color: var(--exled-canvas-ink); }
+.expai-ly-status:empty { display: none; }
+.expai-ly-status.expai-ly-error, .expai-ly-problems {
+    padding: 0.5rem 0.625rem;
+    border-left: 0.25rem solid var(--exled-chrome);
+    background: var(--exled-shade);
+    color: var(--exled-canvas-ink);
+}
+
+.expai-ly-result { display: flex; flex-direction: column; gap: 0.75rem; }
+.expai-ly-note { margin: 0; padding: 0.5rem 0.625rem; background: var(--exled-selected-tint); color: var(--exled-canvas-ink); border-radius: 0.375rem; }
+.expai-ly-problem-list, .expai-ly-lines { margin: 0; padding-left: 1.25rem; }
+.expai-ly-diff .expai-ly-summary { margin-bottom: 0.5rem; }
+.expai-ly-zone { margin: 0 0 0.5rem; }
+.expai-ly-zone-name { margin: 0 0 0.25rem; font-size: 0.8125rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--exled-muted); }
+.expai-ly-blocks { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.25rem; }
+.expai-ly-block {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.375rem;
+    padding: 0.375rem 0.5rem;
+    border: 1px solid var(--exled-placeholder);
+    border-radius: 0.375rem;
+    background: var(--exled-canvas);
+}
+.expai-ly-op-add { border-left: 0.25rem solid var(--exled-accent); background: var(--exled-selected-tint); }
+.expai-ly-op-remove { border-left: 0.25rem solid var(--exled-chrome); background: var(--exled-shade); }
+.expai-ly-op-remove .expai-ly-type, .expai-ly-op-remove .expai-ly-name { text-decoration: line-through; }
+.expai-ly-op-change { border-left: 0.25rem solid var(--exled-select); }
+.expai-ly-op-keep { color: var(--exled-muted); }
+.expai-ly-mark { font-weight: 700; min-width: 1rem; text-align: center; }
+.expai-ly-op { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.expai-ly-type { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8125rem; }
+.expai-ly-name { font-weight: 600; }
+.expai-ly-fields { flex-basis: 100%; margin: 0.125rem 0 0; padding-left: 1.5rem; color: var(--exled-muted); font-size: 0.8125rem; word-break: break-word; }
+.expai-ly-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+@media (max-width: 40rem) {
+    .expai-ly-launcher { right: 0.75rem; bottom: 0.75rem; }
+    .expai-ly-panel { width: 100vw; border-left: 0; }
+}

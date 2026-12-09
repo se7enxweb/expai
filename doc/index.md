@@ -35,6 +35,7 @@
 | [keyboard.md](keyboard.md) | The command palette (Ctrl/Cmd+K), the shortcuts, your own keys, commands of your own |
 | [edit-view-integration.md](edit-view-integration.md) | The edit form hook, field actions, how values reach Tiptap / the Online Editor |
 | [field-provenance.md](field-provenance.md) | The mark "AI — check": which fields the assistant wrote, the four states, fingerprints, version carry-over, where the mark is shown, fill leaves fields a person wrote or checked alone |
+| [layouts.md](layouts.md) ([Deutsch](layouts.ger-DE.md)) | Describe the page: the prompt panel of the layout editor, a proposal of blocks checked by the layout spec service and applied as a draft; permissions, settings, rate limit, what is logged |
 | [alt-text.md](alt-text.md) | Alt text for images: the "Write alt text" button, vision models only, the data policy for images, image preparation and limits, the accessibility rules, the "Missing alt text" report and its draft jobs, cost |
 | [presets.md](presets.md) | Editor presets per class (title, summary, meta description, keywords), the Improve menu, the defaults line, the palette entries |
 | [summary.md](summary.md) | The printable "EI: Summary" page (expai/summary) for a data protection officer: providers, regions, key sources, roles, lanes, limits, tools |

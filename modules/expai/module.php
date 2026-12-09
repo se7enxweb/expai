@@ -16,6 +16,8 @@
  *   expai/vector        the Vector workspace and its functions (expaivector::*), with expai/write; limitations
  *                       Subtree, Section (the scope must lie inside), Scope (node, subtree, class), Review (staged, direct)
  *   expai/translation_sync  Check, Approve and Skip of translation updates (the Translations section of the tab)
+ *   expai/layouts       the prompt panel of the layout editor (doc/layouts.md): a proposal from a description, applied
+ *                       to the layout's draft (ezjscore functions expailayouts::*); with explayouts_ui_api/edit
  *   expai/summary       the view expai/summary: the printable "EI: Summary" page (providers, regions, key sources, roles,
  *                       limits, tools); grant it to a data protection officer
  *
@@ -151,6 +153,7 @@ $FunctionList['services'] = array(
 
 // the "EI: Summary" page expai/summary (read-only: providers, regions, key sources, roles, limits, tools)
 $FunctionList['summary'] = array();
+$FunctionList['layouts'] = array();
 
 // Alt text for images (#370 M5 alt text, doc/alt-text.md): the "Missing alt text" report of a subtree, and queueing
 // suggestions as drafts; (node)/<node id>
