@@ -254,7 +254,12 @@ class expAiTranslationReviewAccept
             return self::result( 'new_language', $state );
         // The whole-draft copy carries every language of the draft; a version published after the draft was made would be
         // undone, also in languages the reviewer may not publish. The field-wise path builds on the published version.
-        if ( !isset( $request['parts'] ) && (int) $object->attribute( 'current_version' ) > $draftNo )
+        // Version numbers are taken when a version is created, so an older version published later has a lower number:
+        // the publish time decides too.
+        $current = $object->currentVersion();
+        $publishedSince = (int) $object->attribute( 'current_version' ) > $draftNo
+            || ( $current instanceof eZContentObjectVersion && (int) $current->attribute( 'modified' ) > (int) $draft->attribute( 'created' ) );
+        if ( !isset( $request['parts'] ) && $publishedSince )
             return self::result( 'stale', $state );
 
         $sourceLanguage = (string) $object->attribute( 'initial_language_code' );
