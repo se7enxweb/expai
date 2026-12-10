@@ -37,7 +37,7 @@ class expAiDraftLog extends eZPersistentObject
     {
         $int = function ( $name ) { return array( 'name' => $name, 'datatype' => 'integer', 'default' => 0, 'required' => true ); };
         $str = function ( $name, $default = '' ) { return array( 'name' => $name, 'datatype' => 'string', 'default' => $default, 'required' => true ); };
-        return array(
+        $definition = array(
             'fields' => array(
                 'id' => $int( 'ID' ),
                 'contentobject_id' => $int( 'ContentObjectID' ),
@@ -49,6 +49,8 @@ class expAiDraftLog extends eZPersistentObject
                 'language_code' => $str( 'LanguageCode' ),
                 'action' => $str( 'Action' ),
                 'source' => $str( 'Source' ),
+                // the web pages the version was written from: a JSON list of url, title, used_for (sourceList())
+                'sources' => $str( 'Sources' ),
                 'status' => $str( 'Status', self::STATUS_DRAFT ),
                 'model' => $str( 'Model' ),
                 'provider' => $str( 'Provider' ),
@@ -69,6 +71,30 @@ class expAiDraftLog extends eZPersistentObject
             'sort' => array( 'id' => 'desc' ),
             'name' => 'expai_draft_log',
         );
+        if ( !self::sourcesColumn() )
+            unset( $definition['fields']['sources'] );
+        return $definition;
+    }
+
+    /** @var bool the warning about the missing sources column was written in this process */
+    protected static $warnedSources = false;
+
+    /**
+     * Has expai_draft_log the column sources? An installation updated without running expaischema.php --install lacks
+     * it: the definition then leaves it out (versions are logged without their web sources), with one warning per
+     * process instead of a failed insert for every version.
+     * @return bool
+     */
+    public static function sourcesColumn()
+    {
+        $ok = expAiSchema::hasColumns( 'expai_draft_log', array( 'sources' ), expAiUsageLog::$columnLister );
+        if ( !$ok && !self::$warnedSources )
+        {
+            self::$warnedSources = true;
+            eZDebug::writeWarning( 'expai: expai_draft_log has no column sources, so the web pages a version was written from are not stored. '
+                                   . 'Run php extension/expai/bin/php/expaischema.php --install -s <siteaccess>.', __METHOD__ );
+        }
+        return $ok;
     }
 
     /**
@@ -94,12 +120,24 @@ class expAiDraftLog extends eZPersistentObject
                     $row['source'] = 'vector';
             }
         }
+        // $row['sources'] may be an array; web text is outside data: only http(s) pages with cut texts are kept
+        $sources = expAiLayoutPlan::sources( isset( $row['sources'] ) ? $row['sources'] : array() );
+        $row['sources'] = $sources ? (string) json_encode( $sources, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE ) : '';
         $log = new self( $row );
         $log->store();
         // the audit trail (doc/audit-trail.md): the version written, never its text or the prompt
         if ( class_exists( 'expAiAudit' ) )
             expAiAudit::draftWritten( $log );
         return $log;
+    }
+
+    /**
+     * @return array[] the web pages the version was written from: list of array( url, title, used_for ), empty for none
+     */
+    public function sourceList()
+    {
+        $data = $this->hasAttribute( 'sources' ) ? json_decode( (string) $this->attribute( 'sources' ), true ) : null;
+        return expAiLayoutPlan::sources( $data );
     }
 
     /**

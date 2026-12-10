@@ -144,6 +144,8 @@ class expAiSchema
                     'prompt_summary' => $varchar( 255 ),
                     'provider' => $varchar( 40, 'anthropic' ),
                     'source' => $varchar( 20 ),
+                    // the web pages a version was written from (JSON list of url, title, used_for), see expAiDraftLog::record()
+                    'sources' => array( 'type' => 'longtext', 'default' => false ),
                     'status' => $varchar( 20, 'draft' ),
                     'user_id' => $int,
                     'version' => $int,

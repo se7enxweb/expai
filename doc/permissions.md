@@ -19,6 +19,12 @@
 | `expai/summary` | the view `expai/summary`, the printable "EI: Summary" page (Setup > EI: Summary, and a link in the dashboard's Details): providers, regions, retention, where keys come from (never the keys), roles, lanes, data policy, limits, tools ([summary.md](summary.md)) |
 | `expai/services` | service tools: the read services of expservices that opted in, called by the assistant as the editor ([service-tools.md](service-tools.md)); each call also needs `ezjscore/call` and the access the service declares. Limitation **Domain**: only the services of those domains (`node`, `tags`, ...); without it every opted-in service |
 
+Landing pages ([layout-pages.md](layout-pages.md)) add no policy of expai. The layout tools need `expai/write` and the
+policies of the layout builder (`explayouts/read` to read the options, `explayouts/edit` to write a layout, with its
+`Language` limitation per language); the page, its objects, the release and the discard are checked as the editor's
+own content rights (create, edit per language, publish, show, remove), and the chain `landing_page` needs
+`expai/chain` for it.
+
 The help: Dashboard > EI: Help opens the extension's index in the help center (`exphelp/extensions/expai`) and is shown
 to users with `exphelp/read`; the dashboard's Help link and the "?" links open their page there
 (`exphelp/viewer/ext/expai/<page>.md`). A user without `exphelp/read` gets the help center's access denied. The help

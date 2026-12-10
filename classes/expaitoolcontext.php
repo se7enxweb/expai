@@ -46,6 +46,12 @@ class expAiToolContext
     /** @var array drafts written in this step: list of expAiDraftLog */
     public $written = array();
 
+    /** @var int[] the layout drafts written in this step (create_layout_draft) */
+    public $layoutDrafts = array();
+
+    /** @var int drafts counted without a draft log row (layout drafts), when there is no conversation */
+    protected $countedDrafts = 0;
+
     /** @var bool a Vector thread with staged review: the write tools stage proposals (expAiChangeStager), never versions */
     public $staged = false;
 
@@ -62,7 +68,16 @@ class expAiToolContext
     /** @return int drafts written in the conversation so far */
     public function draftCount()
     {
-        return $this->conversation ? (int) $this->conversation->attribute( 'draft_count' ) : count( $this->written );
+        return $this->conversation ? (int) $this->conversation->attribute( 'draft_count' ) : count( $this->written ) + $this->countedDrafts;
+    }
+
+    /** Counts a draft that has no draft log row (a layout draft) against [AssistantSettings] MaxDraftsPerConversation */
+    public function countDraft()
+    {
+        if ( $this->conversation )
+            $this->conversation->setAttribute( 'draft_count', (int) $this->conversation->attribute( 'draft_count' ) + 1 );
+        else
+            $this->countedDrafts++;
     }
 
     /** Counts a written draft against [AssistantSettings] MaxDraftsPerConversation */

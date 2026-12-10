@@ -129,6 +129,7 @@ CREATE TABLE expai_draft_log (
   prompt_summary VARCHAR2(255),
   provider VARCHAR2(40) DEFAULT 'anthropic',
   source VARCHAR2(20),
+  sources CLOB,
   status VARCHAR2(20) DEFAULT 'draft',
   thread_id INTEGER DEFAULT 0 NOT NULL,
   user_id INTEGER DEFAULT 0 NOT NULL,

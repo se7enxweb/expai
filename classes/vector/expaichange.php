@@ -10,7 +10,8 @@
 /**
  * A staged proposal (table expai_change, doc/review.md): one object x language x attribute that a write tool of a
  * thread with staged review proposed instead of writing it. A new object has contentobject_id 0; its fields share a
- * new_key, with parent_node_id and class_identifier.
+ * new_key, with parent_node_id and class_identifier. A layout change (datatype "layout") stands for a whole layout
+ * draft: expAiLayoutChange describes its columns.
  *
  *   base_version, base_hash   the published version the proposal was compared with and the sha256 of its value (a
  *                             different hash at apply time is a conflict)
@@ -120,9 +121,11 @@ class expAiChange extends eZPersistentObject
         return !(int) $this->attribute( 'contentobject_id' );
     }
 
-    /** @return string the target of the change: o<object id> or n<new key>, with the language */
+    /** @return string the target of the change: o<object id> or n<new key>, with the language; L<key> for a layout */
     public function targetKey()
     {
+        if ( (string) $this->attribute( 'datatype' ) === expAiLayoutChange::KIND )
+            return 'L' . $this->attribute( 'new_key' );
         return ( $this->isNew() ? 'n' . $this->attribute( 'new_key' ) : 'o' . (int) $this->attribute( 'contentobject_id' ) ) . '|' . $this->attribute( 'language_code' );
     }
 
@@ -278,8 +281,11 @@ class expAiChange extends eZPersistentObject
                               'context_after' => isset( $hunk['context_after'] ) ? (string) $hunk['context_after'] : '',
                               'mergeable' => !isset( $hunk['mergeable'] ) || $hunk['mergeable'], 'edited' => !empty( $hunk['edited'] ),
                               'loses' => !empty( $hunk['loses'] ) ? expAiRichTextTokens::describe( (array) $hunk['loses'] ) : '',
-                              'editable' => in_array( $this->attribute( 'datatype' ), expAiChangeStager::$editable, true ) && (string) $hunk['prop_text'] !== '' );
-        return array( 'id' => (int) $this->attribute( 'id' ), 'attribute' => (string) $this->attribute( 'attribute_identifier' ),
+                              'editable' => in_array( $this->attribute( 'datatype' ), expAiChangeStager::$editable, true ) && (string) $hunk['prop_text'] !== '' )
+                      // a layout change: zone, block, parameter and translations as data, escaped by the browser
+                      + ( isset( $hunk['layout'] ) && is_array( $hunk['layout'] ) ? array( 'layout' => $hunk['layout'] ) : array() );
+        return array( 'id' => (int) $this->attribute( 'id' ), 'kind' => (string) $this->attribute( 'datatype' ) === expAiLayoutChange::KIND ? 'layout' : 'field',
+                      'attribute' => (string) $this->attribute( 'attribute_identifier' ),
                       'datatype' => (string) $this->attribute( 'datatype' ), 'decision' => (string) $this->attribute( 'decision' ),
                       'applied_version' => (int) $this->attribute( 'applied_version' ), 'base_version' => (int) $this->attribute( 'base_version' ),
                       'run_id' => (int) $this->attribute( 'run_id' ), 'hunks' => $hunks );

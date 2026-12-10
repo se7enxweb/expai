@@ -792,38 +792,7 @@ class expAiTranslationSync
         foreach ( isset( $answer['value']['units'] ) ? (array) $answer['value']['units'] : array() as $unit )
             if ( isset( $unit['id'], $unit['text'] ) )
                 $texts[(string) $unit['id']] = (string) $unit['text'];
-        $values = array();
-        $types = array();
-        foreach ( $plan['attributes'] as $identifier => $a )
-        {
-            $types[$identifier] = $a['datatype'];
-            $segmenter = expAiSegmenterRegistry::forDatatype( $a['datatype'], $this->config );
-            $compose = $a['texts'];
-            foreach ( $a['units'] as $index => $id )
-            {
-                if ( !isset( $texts[$id] ) )
-                    $fail( 'the answer has no text for block ' . $id . ' of ' . $identifier, 'answer' );
-                $compose[$index] = array( 'text' => $texts[$id], 'from' => array( $a['prop_value'], (int) $index ) );
-            }
-            try
-            {
-                if ( $a['kind'] === 'whole' )
-                    $values[$identifier] = $a['datatype'] === 'ezkeyword'
-                        ? $segmenter->compose( '', array( $texts[$a['units'][0]] ) )
-                        : trim( html_entity_decode( $texts[$a['units'][0]], ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
-                else
-                {
-                    ksort( $compose );
-                    $values[$identifier] = $segmenter->compose( $a['prop_value'], $compose );
-                }
-            }
-            catch ( expAiException $e )
-            {
-                $fail( $identifier . ': ' . $e->getMessage() . ' (' . $e->detail() . ')', 'markup' );
-            }
-        }
-        if ( !$values )
-            $fail( 'nothing to write', 'answer' );
+        list( $values, $types ) = $this->composeValues( $plan, $texts, $fail );
         try
         {
             $written = expAiDiff::writeDraft( $object, $target, $values, $types, array(
@@ -862,6 +831,51 @@ class expAiTranslationSync
                                                       (int) $written['version'] );
         return array( 'draft_version' => (int) $written['version'], 'language' => $target, 'written' => $written['written'],
                       'skipped' => $written['skipped'], 'errors' => $written['errors'] );
+    }
+
+    /**
+     * The values of a translation: the translated units put back into the attributes of a plan (whole values, or the
+     * blocks of a text composed by its segmenter).
+     * @param array $texts unit id => translated text
+     * @param callable $fail function( message, class ) that throws; called when a unit is missing, the markup does
+     *                       not compose or nothing is left to write
+     * @return array array( values: identifier => value, types: identifier => datatype )
+     */
+    public function composeValues( array $plan, array $texts, $fail )
+    {
+        $values = array();
+        $types = array();
+        foreach ( $plan['attributes'] as $identifier => $a )
+        {
+            $types[$identifier] = $a['datatype'];
+            $segmenter = expAiSegmenterRegistry::forDatatype( $a['datatype'], $this->config );
+            $compose = $a['texts'];
+            foreach ( $a['units'] as $index => $id )
+            {
+                if ( !isset( $texts[$id] ) )
+                    $fail( 'the answer has no text for block ' . $id . ' of ' . $identifier, 'answer' );
+                $compose[$index] = array( 'text' => $texts[$id], 'from' => array( $a['prop_value'], (int) $index ) );
+            }
+            try
+            {
+                if ( $a['kind'] === 'whole' )
+                    $values[$identifier] = $a['datatype'] === 'ezkeyword'
+                        ? $segmenter->compose( '', array( $texts[$a['units'][0]] ) )
+                        : trim( html_entity_decode( $texts[$a['units'][0]], ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+                else
+                {
+                    ksort( $compose );
+                    $values[$identifier] = $segmenter->compose( $a['prop_value'], $compose );
+                }
+            }
+            catch ( expAiException $e )
+            {
+                $fail( $identifier . ': ' . $e->getMessage() . ' (' . $e->detail() . ')', 'markup' );
+            }
+        }
+        if ( !$values )
+            $fail( 'nothing to write', 'answer' );
+        return array( $values, $types );
     }
 
     /* ------------------------------------------------------------ the trigger */
