@@ -323,6 +323,16 @@ html[data-a4-theme="dark"] .exp-ai-vector:not(.exp-ai-on-light) .exp-ai-v-review
 .exp-ai-v-hl ins { background: rgba(22, 163, 74, 0.25); color: inherit; text-decoration: none; }
 html[data-a4-theme="dark"] .exp-ai-vector:not(.exp-ai-on-light) .exp-ai-v-hl del, .exp-ai-on-dark .exp-ai-v-hl del { background: rgba(248, 113, 113, 0.3); }
 html[data-a4-theme="dark"] .exp-ai-vector:not(.exp-ai-on-light) .exp-ai-v-hl ins, .exp-ai-on-dark .exp-ai-v-hl ins { background: rgba(74, 222, 128, 0.28); }
+/* a layout change in the review: zone, block, then one row per value (before, after) */
+.exp-ai-v-lz { margin: 0.3em 0; }
+.exp-ai-v-lz-head { color: var(--exp-ai-muted); font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.03em; }
+.exp-ai-v-lb { margin: 0.25em 0 0.4em 0.6em; }
+.exp-ai-v-lb-head { margin-bottom: 0.15em; }
+.exp-ai-v-lb-view { color: var(--exp-ai-muted); font-size: 0.85em; }
+.exp-ai-v-lt { width: 100%; border-collapse: collapse; }
+.exp-ai-v-lt th { width: 1%; padding: 0.1em 0.6em 0.1em 0; text-align: left; font-weight: normal; color: var(--exp-ai-muted); white-space: nowrap; vertical-align: top; }
+.exp-ai-v-lt td { display: table-cell; padding: 0.1em 0.3em; vertical-align: top; }
+.exp-ai-v-lt-none { color: var(--exp-ai-muted); font-style: italic; }
 .exp-ai-v-hunk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em; }
 .exp-ai-v-hunk-actions [aria-pressed="true"] { border-color: var(--exp-ai-accent); background: var(--exp-ai-accent-soft); }
 .exp-ai-v-hunk-edit { width: 100%; font: inherit; padding: 0.4em; border: 1px solid var(--exp-ai-line); border-radius: var(--exp-ai-radius); background: var(--exp-ai-v-pane); color: inherit; }

@@ -10,7 +10,7 @@
 /**
  * The append-only event stream of a thread (table expai_thread_event). The id is the cursor a client reads from
  * (expai::events, "after"). Kinds: status, text, text_delta, step_start, step_end, question, plan, change, draft, cost,
- * checkpoint, followup, error. Payloads are JSON of at most [ThreadSettings] MaxEventPayloadBytes (16 KiB); bigger
+ * checkpoint, followup, error, handover. Payloads are JSON of at most [ThreadSettings] MaxEventPayloadBytes (16 KiB); bigger
  * ones keep their keys with long strings cut ("truncated": true). Events hold content text: they are pruned after
  * [ThreadSettings] EventKeepDays (expAiThreadRetention) and never written to logs.
  */
@@ -20,7 +20,9 @@ class expAiThreadEvent extends eZPersistentObject
     public static $kinds = array( 'status', 'text', 'text_delta', 'step_start', 'step_end', 'question', 'plan', 'change', 'draft', 'cost',
                                   'checkpoint', 'followup', 'error',
                                   // parallel runs (doc/parallel-runs.md): a child run started or ended; a field held by another run
-                                  'run', 'held' );
+                                  'run', 'held',
+                                  // the end of a chain of a page plan: the page is ready to be released or discarded (expAiHandOver)
+                                  'handover' );
 
     public static function definition()
     {

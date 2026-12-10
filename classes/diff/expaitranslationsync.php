@@ -792,6 +792,57 @@ class expAiTranslationSync
         foreach ( isset( $answer['value']['units'] ) ? (array) $answer['value']['units'] : array() as $unit )
             if ( isset( $unit['id'], $unit['text'] ) )
                 $texts[(string) $unit['id']] = (string) $unit['text'];
+        list( $values, $types ) = $this->composeValues( $plan, $texts, $fail );
+        try
+        {
+            $written = expAiDiff::writeDraft( $object, $target, $values, $types, array(
+                'source' => 'translation', 'job_uuid' => $uuid, 'model' => isset( $answer['model'] ) ? (string) $answer['model'] : '',
+                'prompt_summary' => ( $params['mode'] === 'full' ? 'Translation ' : 'Translation patch ' ) . $params['source'] . ' v' . (int) $params['base_version']
+                                    . ' -> v' . (int) $params['to_version'] . ' into ' . $target )
+                // a machine translation service names itself (its engine is not a model of the provider registry)
+                + ( !empty( $answer['provider'] ) ? array( 'provider' => (string) $answer['provider'] ) : array() ) );
+        }
+        catch ( expAiException $e )
+        {
+            $fail( $e->getMessage() . ( $e->detail() !== '' ? ' (' . $e->detail() . ')' : '' ), 'write' );
+        }
+        // the state the draft replaces, kept with the review row; a failure here never fails the draft
+        $before = array();
+        try
+        {
+            $previous = self::state( (int) $object->attribute( 'id' ), $target );
+            foreach ( array( 'state', 'draft_version', 'draft_source_version', 'error', 'written' ) as $key )
+                $before[$key] = isset( $previous[$key] ) ? $previous[$key] : null;
+            $log = expAiDraftLog::fetchByVersion( (int) $object->attribute( 'id' ), (int) $written['version'] );
+            expAiTranslationReview::open( array( 'contentobject_id' => (int) $object->attribute( 'id' ), 'version' => (int) $written['version'],
+                'language_code' => $target, 'source_version' => (int) $params['to_version'],
+                'draft_log_id' => $log ? (int) $log->attribute( 'id' ) : 0, 'sync_before' => $before ) );
+        }
+        catch ( Throwable $e )
+        {
+            eZDebug::writeError( $e->getMessage(), __METHOD__ );
+        }
+        self::saveState( (int) $object->attribute( 'id' ), $target, array( 'state' => 'draft', 'draft_version' => (int) $written['version'],
+                                                                            'draft_source_version' => (int) $params['to_version'], 'error' => '',
+                                                                            'written' => $written['written'], 'review_version' => 0, 'review_rejected' => '' ) );
+        // the event translation.ready of the API contract's set translation, where that set is served
+        if ( class_exists( 'expAiTranslationApiOperations' ) )
+            expAiTranslationApiOperations::noteReady( (int) $object->attribute( 'id' ), $target, (string) $params['source'], (string) $params['mode'], $uuid,
+                                                      (int) $written['version'] );
+        return array( 'draft_version' => (int) $written['version'], 'language' => $target, 'written' => $written['written'],
+                      'skipped' => $written['skipped'], 'errors' => $written['errors'] );
+    }
+
+    /**
+     * The values of a translation: the translated units put back into the attributes of a plan (whole values, or the
+     * blocks of a text composed by its segmenter).
+     * @param array $texts unit id => translated text
+     * @param callable $fail function( message, class ) that throws; called when a unit is missing, the markup does
+     *                       not compose or nothing is left to write
+     * @return array array( values: identifier => value, types: identifier => datatype )
+     */
+    public function composeValues( array $plan, array $texts, $fail )
+    {
         $values = array();
         $types = array();
         foreach ( $plan['attributes'] as $identifier => $a )
@@ -824,28 +875,7 @@ class expAiTranslationSync
         }
         if ( !$values )
             $fail( 'nothing to write', 'answer' );
-        try
-        {
-            $written = expAiDiff::writeDraft( $object, $target, $values, $types, array(
-                'source' => 'translation', 'job_uuid' => $uuid, 'model' => isset( $answer['model'] ) ? (string) $answer['model'] : '',
-                'prompt_summary' => ( $params['mode'] === 'full' ? 'Translation ' : 'Translation patch ' ) . $params['source'] . ' v' . (int) $params['base_version']
-                                    . ' -> v' . (int) $params['to_version'] . ' into ' . $target )
-                // a machine translation service names itself (its engine is not a model of the provider registry)
-                + ( !empty( $answer['provider'] ) ? array( 'provider' => (string) $answer['provider'] ) : array() ) );
-        }
-        catch ( expAiException $e )
-        {
-            $fail( $e->getMessage() . ( $e->detail() !== '' ? ' (' . $e->detail() . ')' : '' ), 'write' );
-        }
-        self::saveState( (int) $object->attribute( 'id' ), $target, array( 'state' => 'draft', 'draft_version' => (int) $written['version'],
-                                                                            'draft_source_version' => (int) $params['to_version'], 'error' => '',
-                                                                            'written' => $written['written'] ) );
-        // the event translation.ready of the API contract's set translation, where that set is served
-        if ( class_exists( 'expAiTranslationApiOperations' ) )
-            expAiTranslationApiOperations::noteReady( (int) $object->attribute( 'id' ), $target, (string) $params['source'], (string) $params['mode'], $uuid,
-                                                      (int) $written['version'] );
-        return array( 'draft_version' => (int) $written['version'], 'language' => $target, 'written' => $written['written'],
-                      'skipped' => $written['skipped'], 'errors' => $written['errors'] );
+        return array( $values, $types );
     }
 
     /* ------------------------------------------------------------ the trigger */

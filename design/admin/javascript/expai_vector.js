@@ -417,6 +417,30 @@
                 return '<div class="exp-ai-v-hl ' + cls + '"><span class="exp-ai-v-sign" aria-hidden="true">' + sign + '</span><span>' + line + '</span></div>';
             } ).join( '' );
         }
+        function layoutHtml( l ) {
+            // a layout change: zone, block, then each value (a patch with the value before); every text is escaped
+            var create = l.action === 'create';
+            return ( l.zones || [] ).map( function ( z ) {
+                return '<div class="exp-ai-v-lz"><div class="exp-ai-v-lz-head">' + esc( T( 'rv_layout_zone', { '%zone': z.zone } ) ) + '</div>'
+                     + ( z.blocks || [] ).map( function ( b ) {
+                         var rows = [];
+                         ( b.parameters || [] ).forEach( function ( p ) { rows.push( [ p.name, p.base, p.prop ] ); } );
+                         ( b.translations || [] ).forEach( function ( t ) { rows.push( [ t.name + ' (' + t.language + ')', t.base, t.prop ] ); } );
+                         if ( b.position ) { rows.push( [ T( 'rv_layout_position' ), String( b.position.base ), String( b.position.prop ) ] ); }
+                         if ( b.collection ) { rows.push( [ T( 'rv_layout_items' ), b.collection.base, b.collection.prop ] ); }
+                         return '<div class="exp-ai-v-lb"><div class="exp-ai-v-lb-head"><strong>' + esc( b.definition + ' ' + b.number ) + '</strong> '
+                              + '<span class="exp-ai-v-badge">' + esc( T( b.op === 'insert' ? 'rv_layout_block_new' : 'rv_layout_block_changed' ) ) + '</span>'
+                              + ( b.view_type && b.view_type !== 'default' ? ' <span class="exp-ai-v-lb-view">' + esc( b.view_type ) + '</span>' : '' ) + '</div>'
+                              + ( rows.length ? '<table class="exp-ai-v-lt"><tbody>' + rows.map( function ( r ) {
+                                  var none = r[1] === null || r[1] === undefined;
+                                  var d = none ? [ '', '<ins>' + esc( r[2] ) + '</ins>' ] : wordDiff( r[1], r[2] );
+                                  return '<tr><th scope="row">' + esc( r[0] ) + '</th>'
+                                       + ( create ? '' : '<td class="exp-ai-v-hl exp-ai-v-hl-del">' + ( none ? '<span class="exp-ai-v-lt-none">' + esc( T( 'rv_layout_none' ) ) + '</span>' : d[0] ) + '</td>' )
+                                       + '<td class="exp-ai-v-hl exp-ai-v-hl-ins">' + d[1] + '</td></tr>';
+                              } ).join( '' ) + '</tbody></table>' : '' ) + '</div>';
+                     } ).join( '' ) + '</div>';
+            } ).join( '' );
+        }
         function hunkHtml( c, h, n, count ) {
             var base = h.base_text, prop = h.prop_text, body = '';
             if ( h.context_before ) { body += linesHtml( esc( h.context_before ), 'exp-ai-v-hl-ctx', ' ' ); }
@@ -429,8 +453,9 @@
                 if ( prop ) { body += linesHtml( esc( prop ).split( '\n' ).map( function ( l ) { return '<ins>' + l + '</ins>'; } ).join( '\n' ), 'exp-ai-v-hl-ins', '+' ); }
             }
             if ( h.context_after ) { body += linesHtml( esc( h.context_after ), 'exp-ai-v-hl-ctx', ' ' ); }
+            if ( h.layout ) { body = layoutHtml( h.layout ); }
             var open = [ 'pending', 'accepted', 'rejected', 'partial' ].indexOf( c.decision ) >= 0 && review.canDecide;
-            var label = T( 'rv_part', { '%n': n, '%count': count } );
+            var label = h.layout ? T( 'rv_layout_whole' ) : T( 'rv_part', { '%n': n, '%count': count } );
             var editing = review.editing && review.editing.change === c.id && review.editing.hunk === h.id;
             return '<div class="exp-ai-v-hunk exp-ai-v-hunk-' + esc( h.decision ) + '" tabindex="-1" role="group" aria-label="' + esc( c.name + ': ' + label + ', ' + T( 'rv_decision_' + h.decision ) ) + '"'
                  + ' data-change="' + c.id + '" data-hunk="' + esc( h.id ) + '">'
@@ -452,18 +477,20 @@
                  + '</div>';
         }
         function fieldHtml( g, c ) {
-            var decision = c.decision === 'applied' ? T( 'rv_decision_applied', { '%version': c.applied_version } ) : T( 'rv_decision_' + c.decision );
-            var open = [ 'pending', 'accepted', 'rejected', 'partial' ].indexOf( c.decision ) >= 0 && review.canDecide;
+            var layout = c.kind === 'layout';
+            var decision = c.decision === 'applied' ? T( layout ? 'rv_layout_applied' : 'rv_decision_applied', { '%version': c.applied_version } ) : T( 'rv_decision_' + c.decision );
+            // a layout is accepted or rejected as a whole: its one part has the buttons
+            var open = [ 'pending', 'accepted', 'rejected', 'partial' ].indexOf( c.decision ) >= 0 && review.canDecide && !layout;
             var conflict = ( c.decision === 'conflict' || c.base_changed ) && c.decision !== 'applied';
             var hunks = c.decision === 'applied' || c.decision === 'stale' ? '' : c.hunks.map( function ( h, i ) { return hunkHtml( c, h, i + 1, c.hunks.length ); } ).join( '' );
             return '<div class="exp-ai-v-cf" data-change="' + c.id + '">'
-                 + '<div class="exp-ai-v-cf-head"><strong>' + esc( c.name ) + '</strong> <span class="exp-ai-v-badge exp-ai-v-badge-' + esc( c.decision ) + '">' + esc( decision ) + '</span>'
+                 + '<div class="exp-ai-v-cf-head"><strong>' + esc( layout ? T( 'rv_layout' ) : c.name ) + '</strong> <span class="exp-ai-v-badge exp-ai-v-badge-' + esc( c.decision ) + '">' + esc( decision ) + '</span>'
                  + ( open ? '<span class="exp-ai-v-cf-actions"><button type="button" class="exp-ai-v-link" data-rv-field="accepted">' + esc( T( 'rv_accept_field' ) ) + '</button>'
                           + '<button type="button" class="exp-ai-v-link" data-rv-field="rejected">' + esc( T( 'rv_reject_field' ) ) + '</button></span>' : '' ) + '</div>'
                  + ( conflict ? '<div class="exp-ai-v-conflict" role="alert"><p>' + esc( T( 'rv_conflict' ) ) + '</p>' + ( review.canDecide ? '<p class="exp-ai-v-conflict-actions">'
                      + '<button type="button" class="exp-ai-v-btn exp-ai-v-btn-small" data-rv-conflict="keep">' + esc( T( 'rv_keep' ) ) + '</button>'
-                     + '<button type="button" class="exp-ai-v-btn exp-ai-v-btn-small" data-rv-conflict="restage">' + esc( T( 'rv_restage' ) ) + '</button>'
-                     + ( g.is_new ? '' : '<button type="button" class="exp-ai-v-btn exp-ai-v-btn-small" data-rv-conflict="rebase">' + esc( T( 'rv_rebase' ) ) + '</button>' ) + '</p>' : '' ) + '</div>' : '' )
+                     + ( layout ? '' : '<button type="button" class="exp-ai-v-btn exp-ai-v-btn-small" data-rv-conflict="restage">' + esc( T( 'rv_restage' ) ) + '</button>' )
+                     + ( g.is_new || layout ? '' : '<button type="button" class="exp-ai-v-btn exp-ai-v-btn-small" data-rv-conflict="rebase">' + esc( T( 'rv_rebase' ) ) + '</button>' ) + '</p>' : '' ) + '</div>' : '' )
                  + ( c.datatype === 'ezxmltext' && hunks ? '<p class="exp-ai-v-hint">' + esc( T( 'rv_markup' ) ) + '</p>' : '' )
                  + hunks + '</div>';
         }
@@ -478,8 +505,9 @@
                 return '<section class="exp-ai-v-cg' + ( g.conflict ? ' exp-ai-v-cg-conflict' : '' ) + '" data-key="' + esc( g.key ) + '">'
                      + '<header class="exp-ai-v-cg-head"><span class="exp-ai-mark" aria-hidden="true"></span> '
                      + ( g.is_new ? '<span class="exp-ai-v-badge exp-ai-v-badge-new">' + esc( T( 'rv_new' ) ) + '</span> ' : '' )
+                     + ( g.kind === 'layout' ? '<span class="exp-ai-v-badge">' + esc( T( 'rv_layout' ) ) + '</span> ' : '' )
                      + ( g.url ? '<a href="' + esc( url( g.url ) ) + '">' + esc( g.name || g.class_name ) + '</a>' : '<strong>' + esc( g.name || g.class_name ) + '</strong>' )
-                     + '<span class="exp-ai-v-cg-meta">' + esc( [ g.class_name, g.language_name, g.is_new && g.parent_name ? T( 'rv_under', { '%name': g.parent_name } ) : '' ].filter( Boolean ).join( ' · ' ) ) + '</span></header>'
+                     + '<span class="exp-ai-v-cg-meta">' + esc( [ g.class_name, g.language_name, g.parent_name && ( g.is_new || g.kind === 'layout' ) ? T( g.kind === 'layout' ? 'rv_layout_on' : 'rv_under', { '%name': g.parent_name } ) : '' ].filter( Boolean ).join( ' · ' ) ) + '</span></header>'
                      + fields.map( function ( f ) { return fieldHtml( g, f ); } ).join( '' ) + '</section>';
             } ).join( '' );
             paintKeys();
@@ -618,6 +646,8 @@
                     reviewCall( 'apply', {} ).then( function ( data ) {
                         var r = data.result || {};
                         var msg = T( 'rv_applied', { '%count': ( r.applied || [] ).length, '%drafts': ( r.drafts || [] ).length } );
+                        if ( ( r.layouts || [] ).length ) { msg += ' ' + T( 'rv_layouts_written', { '%count': r.layouts.length } ); }
+                        ( r.layouts || [] ).forEach( function ( l ) { if ( l.attached && l.attached.attach_error ) { msg += ' ' + T( 'rv_layout_not_attached', { '%error': l.attached.attach_error } ); } } );
                         if ( ( r.conflicts || [] ).length ) { msg += ' ' + T( 'rv_conflicts', { '%count': r.conflicts.length } ); }
                         ( r.drafts || [] ).forEach( function ( d ) { if ( d.missing && d.missing.length ) { msg += ' ' + T( 'rv_missing', { '%fields': d.missing.join( ', ' ) } ); } } );
                         ( r.errors || [] ).forEach( function ( x ) { msg += ' ' + x.message; } );
@@ -688,13 +718,18 @@
                 return '<li class="' + ( l.fits ? '' : 'exp-ai-v-plan-over' ) + '">' + esc( T( 'pl_limit', { '%label': l.label, '%percent': l.percent, '%after': l.after } ) ) + '</li>';
             } ).join( '' );
             var meta = p.meta || {};
-            q( '.exp-ai-v-plan-meta', box ).innerHTML = [ 'assumptions', 'questions', 'risks' ].filter( function ( k ) { return meta[k] && meta[k].length; } ).map( function ( k ) {
+            q( '.exp-ai-v-plan-meta', box ).innerHTML = ( meta.acceptable === false ? '<p class="exp-ai-v-plan-why">' + esc( T( 'pl_not_acceptable' ) ) + '</p>' : '' )
+                + [ 'assumptions', 'questions', 'open_points', 'risks' ].filter( function ( k ) { return meta[k] && meta[k].length; } ).map( function ( k ) {
                 return '<h4>' + esc( T( 'pl_' + k ) ) + '</h4><ul>' + meta[k].map( function ( x ) { return '<li>' + esc( x ) + '</li>'; } ).join( '' ) + '</ul>';
-            } ).join( '' );
+            } ).join( '' )
+                + ( meta.dropped_languages && meta.dropped_languages.length ? '<h4>' + esc( T( 'pl_dropped_languages' ) ) + '</h4><p>' + esc( meta.dropped_languages.join( ', ' ) ) + '</p>' : '' )
+                + ( meta.sources && meta.sources.length ? '<h4>' + esc( T( 'pl_sources' ) ) + '</h4><ul>' + meta.sources.map( function ( x ) {
+                    return '<li>' + esc( x.title || x.url ) + ' <span class="exp-ai-v-muted">' + esc( x.url ) + ( x.used_for ? ' · ' + esc( x.used_for ) : '' ) + '</span></li>';
+                } ).join( '' ) + '</ul>' : '' );
             showError( q( '.exp-ai-v-error', box ), p.limits && p.limits.message ? { message: p.limits.message } : null );
             q( '.exp-ai-v-plan-actions', box ).hidden = !proposed;
             var approve = q( '[data-plan="approve"]', box );
-            if ( approve ) { approve.disabled = !plan.selected.length || !!( p.limits && !p.limits.ok ); }
+            if ( approve ) { approve.disabled = !plan.selected.length || !!( p.limits && !p.limits.ok ) || meta.acceptable === false; }
         }
         function takePlan( data ) {
             var id = data && data.plan ? data.plan.id : 0;

@@ -31,6 +31,7 @@ account and permissions, and it never publishes: you decide what happens with ev
 | --- | --- |
 | [How do I use Vector for a bigger job?](how-do-i-use-vector.md) | Editors |
 | [How do I review the changes Vector proposes?](how-do-i-review-vector-changes.md) | Editors |
+| [How do I build a landing page with Vector?](how-do-i-build-a-landing-page.md) | Editors |
 
 ## For administrators
 

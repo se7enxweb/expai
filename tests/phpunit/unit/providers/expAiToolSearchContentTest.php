@@ -69,6 +69,27 @@ class expAiToolSearchContentTestTool extends expAiToolSearchContent
         return $identifier === 'article' ? 16 : 0;
     }
 
+    /** @var int[] the classes with an image field */
+    public $imageClasses = array( 5 );
+
+    /** @var int[] object ids whose image has an alt text of its own */
+    public $withAlt = array();
+
+    protected function imageClassIDs()
+    {
+        return $this->imageClasses;
+    }
+
+    protected function mediaRootNode()
+    {
+        return 43;
+    }
+
+    protected function altTextMissing( $object )
+    {
+        return !in_array( $object->id, $this->withAlt, true );
+    }
+
     protected function allowed( expAiToolContext $context, $object )
     {
         if ( in_array( $object->id, $this->kept, true ) )
@@ -151,6 +172,46 @@ class expAiToolSearchContentTest extends expAiProviderTestCase
         $root = (int) eZINI::instance( 'content.ini' )->variable( 'NodeSettings', 'RootNode' ) ?: 2;
         $this->assertSame( array( $root ), $tool->calls[0][1]['SearchSubTreeArray'] );
         $this->assertSame( array( $root ), $result['subtrees'] );
+    }
+
+    public function testImageSearchIsRestrictedToImageClassesAndTellsAboutAltText(): void
+    {
+        $tool = new expAiToolSearchContentTestTool( 'search_content' );
+        $tool->withAlt = array( 171 );
+        $tool->result = array( 'SearchCount' => 2, 'SearchResult' => array( self::hit( 71, 171, 'Castle' ), self::hit( 72, 172, 'Bridge' ) ) );
+        $result = $tool->execute( array( 'query' => 'castle', 'images' => true ), $this->context() );
+        $this->assertSame( array( 5 ), $tool->calls[0][1]['SearchContentClassID'], 'only the image classes go to the engine' );
+        $this->assertSame( array( 43 ), $tool->calls[0][1]['SearchSubTreeArray'], 'without a subtree the media root is searched' );
+        $this->assertSame( array( false, true ), array_column( $result['hits'], 'alt_text_missing' ) );
+        $this->assertStringContainsString( 'alt_text_missing', $result['image_note'] );
+        $tool->withAlt = array( 171, 172 );
+        $this->assertArrayNotHasKey( 'image_note', $tool->execute( array( 'query' => 'castle', 'images' => true ), $this->context() ) );
+        // without images the hits carry no alt text flag
+        $plain = $tool->execute( array( 'query' => 'castle' ), $this->context() );
+        $this->assertArrayNotHasKey( 'alt_text_missing', $plain['hits'][0] );
+        $this->assertStringContainsString( 'image_node', $tool->description() );
+        // an image search also narrows to the given class
+        $calls = count( $tool->calls );
+        $none = $tool->execute( array( 'query' => 'x', 'images' => true, 'class' => 'article' ), $this->context() );
+        $this->assertCount( $calls, $tool->calls, 'article is no image class: nothing is searched' );
+        $this->assertSame( array(), $none['hits'] );
+    }
+
+    public function testNoSuitableImageIsReportedAsAnOpenPoint(): void
+    {
+        $tool = new expAiToolSearchContentTestTool( 'search_content' );
+        $tool->result = array( 'SearchCount' => 0, 'SearchResult' => array() );
+        $result = $tool->execute( array( 'query' => 'Koenigstuhl', 'images' => true ), $this->context() );
+        $this->assertSame( array(), $result['hits'] );
+        $this->assertStringContainsString( 'open point', $result['image_note'] );
+        $this->assertStringContainsString( 'empty', $result['image_note'] );
+        // no image class at all: the engine is not asked without a class filter
+        $tool->imageClasses = array();
+        $calls = count( $tool->calls );
+        $result = $tool->execute( array( 'query' => 'Koenigstuhl', 'images' => true ), $this->context() );
+        $this->assertCount( $calls, $tool->calls );
+        $this->assertSame( array(), $result['hits'] );
+        $this->assertStringContainsString( 'open point', $result['image_note'] );
     }
 
     public function testItsRefusals(): void

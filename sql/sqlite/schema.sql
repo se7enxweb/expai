@@ -1,4 +1,4 @@
--- expai (Exponential Intelligence): the tables expai_conversation, expai_draft_log, expai_probe_result and expai_usage_log (sqlite).
+-- expai (Exponential Intelligence): the tables expai_conversation, expai_draft_log, expai_field_provenance, expai_probe_result, expai_translation_review and expai_usage_log (sqlite).
 -- Generated from expAiSchema::definition() by bin/php/expaischema.php --write-files with the kernel's
 -- schema handler; bin/php/expaischema.php --install creates the same tables in a running installation.
 
@@ -95,6 +95,7 @@ CREATE TABLE expai_draft_log (
   prompt_summary varchar(255) NOT NULL DEFAULT '',
   provider varchar(40) NOT NULL DEFAULT 'anthropic',
   source varchar(20) NOT NULL DEFAULT '',
+  sources longtext,
   status varchar(20) NOT NULL DEFAULT 'draft',
   thread_id INTEGER(11) NOT NULL DEFAULT '0',
   user_id INTEGER(11) NOT NULL DEFAULT '0',
@@ -124,6 +125,25 @@ CREATE TABLE expai_field_provenance (
 
 CREATE  UNIQUE INDEX expai_field_provenance_field ON expai_field_provenance  ( contentobject_id, language_code, contentclassattribute_id, version );
 CREATE  INDEX expai_field_provenance_log ON expai_field_provenance  ( draft_log_id );
+CREATE TABLE expai_translation_review (
+  contentobject_id INTEGER(11) NOT NULL DEFAULT '0',
+  created INTEGER(11) NOT NULL DEFAULT '0',
+  draft_log_id INTEGER(11) NOT NULL DEFAULT '0',
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  language_code varchar(20) NOT NULL DEFAULT '',
+  modified INTEGER(11) NOT NULL DEFAULT '0',
+  parts_json longtext,
+  reason varchar(255) NOT NULL DEFAULT '',
+  result_version INTEGER(11) NOT NULL DEFAULT '0',
+  reviewer_id INTEGER(11) NOT NULL DEFAULT '0',
+  source_version INTEGER(11) NOT NULL DEFAULT '0',
+  state varchar(20) NOT NULL DEFAULT 'review',
+  version INTEGER(11) NOT NULL DEFAULT '0'
+);
+
+CREATE  INDEX expai_translation_review_res ON expai_translation_review  ( contentobject_id, result_version );
+CREATE  INDEX expai_translation_review_sta ON expai_translation_review  ( state, modified );
+CREATE  UNIQUE INDEX expai_translation_review_ver ON expai_translation_review  ( contentobject_id, version, language_code );
 CREATE TABLE expai_probe_result (
   created INTEGER(11) NOT NULL DEFAULT '0',
   details longtext,

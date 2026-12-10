@@ -14,6 +14,26 @@ Input ([tools.md](tools.md)):
 | --- | --- |
 | `items[]` | one per object and action: `action` (`create`, `update`, `translate`), `object_id` or `node_id` (update, translate), `parent_node_id` and `class` (create), `languages[]`, `fields[]`, `summary` (the instruction for that item) |
 | `assumptions[]`, `questions[]`, `risks[]` | shown with the plan |
+| `languages[]`, `sources[]`, `open_points[]` | a plan with a page: the languages (main language first), the web pages used (`url`, `title`, `used_for`), what the editor still has to decide; shown in the Plan tab |
+
+### A plan with a page
+
+An item with `action` `layout` carries the layout plan of the layouts domain in `page` (the plan `create_layout_draft`
+takes) and a `parent`: the item that creates the page object (`item:<n>`, counting from 1) or the node of an existing
+page. Objects to create can sit below other objects of the plan with `parent` (`item:<n>` of an earlier `create`
+item, or a node id), which is how a page object, an FAQ container and its entries form a tree; the page lists the
+objects it shows as `{"object": "item:<n>"}` in a manual collection, and the layout item waits for them. A reference
+to an item that is not an earlier `create` item refuses the layout item with the reason. The page plan is checked as
+the layouts domain checks it when it is written (references to objects of the plan are not, they do not exist yet).
+What happens after the approval, from the hidden tree to the release, is in [layout-pages.md](layout-pages.md).
+
+- Languages the site does not have are left out of the plan and listed under *Open points*; no language is created.
+- A new object without a location takes the thread's node (else its first subtree). Without either, the item is
+  refused ("The location is not set."), the plan asks for the location under *Open points* and cannot be approved
+  (`meta.acceptable` is false) until a plan with a location replaces it.
+- The estimate of a layout item holds the text of the page in its main language and, per further language, the
+  translation of the translatable parameters (reading and writing that text again); the item is not multiplied by
+  its languages. Nothing is written by the plan.
 
 `expAiPlanner` checks every item against the thread's scope and the editor's permissions (read, edit in each
 language, create the class under the parent) and keeps refused items with the reason: they are shown struck through

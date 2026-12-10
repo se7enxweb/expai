@@ -1,4 +1,4 @@
--- expai (Exponential Intelligence): the tables expai_conversation, expai_draft_log, expai_probe_result and expai_usage_log (postgresql).
+-- expai (Exponential Intelligence): the tables expai_conversation, expai_draft_log, expai_field_provenance, expai_probe_result, expai_translation_review and expai_usage_log (postgresql).
 -- Generated from expAiSchema::definition() by bin/php/expaischema.php --write-files with the kernel's
 -- schema handler; bin/php/expaischema.php --install creates the same tables in a running installation.
 
@@ -115,6 +115,7 @@ CREATE TABLE IF NOT EXISTS expai_draft_log (
   prompt_summary character varying(255) DEFAULT ''::character varying NOT NULL,
   provider character varying(40) DEFAULT 'anthropic'::character varying NOT NULL,
   source character varying(20) DEFAULT ''::character varying NOT NULL,
+  sources text,
   status character varying(20) DEFAULT 'draft'::character varying NOT NULL,
   thread_id integer DEFAULT 0 NOT NULL,
   user_id integer DEFAULT 0 NOT NULL,
@@ -152,6 +153,32 @@ CREATE TABLE IF NOT EXISTS expai_field_provenance (
 CREATE UNIQUE INDEX expai_field_provenance_field ON expai_field_provenance USING btree ( contentobject_id, language_code, contentclassattribute_id, "version" );
 CREATE INDEX expai_field_provenance_log ON expai_field_provenance USING btree ( draft_log_id );
 ALTER TABLE ONLY expai_field_provenance ADD CONSTRAINT expai_field_provenance_pkey PRIMARY KEY ( id );
+CREATE SEQUENCE IF NOT EXISTS expai_translation_review_id_seq
+  START 1
+  INCREMENT 1
+  MAXVALUE 9223372036854775807
+  MINVALUE 1
+  CACHE 1;
+CREATE TABLE IF NOT EXISTS expai_translation_review (
+  contentobject_id integer DEFAULT 0 NOT NULL,
+  created integer DEFAULT 0 NOT NULL,
+  draft_log_id integer DEFAULT 0 NOT NULL,
+  id integer DEFAULT nextval('expai_translation_review_id_seq'::text) NOT NULL,
+  language_code character varying(20) DEFAULT ''::character varying NOT NULL,
+  modified integer DEFAULT 0 NOT NULL,
+  parts_json text,
+  reason character varying(255) DEFAULT ''::character varying NOT NULL,
+  result_version integer DEFAULT 0 NOT NULL,
+  reviewer_id integer DEFAULT 0 NOT NULL,
+  source_version integer DEFAULT 0 NOT NULL,
+  state character varying(20) DEFAULT 'review'::character varying NOT NULL,
+  "version" integer DEFAULT 0 NOT NULL
+);
+
+CREATE UNIQUE INDEX expai_translation_review_ver ON expai_translation_review USING btree ( contentobject_id, "version", language_code );
+CREATE INDEX expai_translation_review_res ON expai_translation_review USING btree ( contentobject_id, result_version );
+CREATE INDEX expai_translation_review_sta ON expai_translation_review USING btree ( state, modified );
+ALTER TABLE ONLY expai_translation_review ADD CONSTRAINT expai_translation_review_pkey PRIMARY KEY ( id );
 CREATE SEQUENCE IF NOT EXISTS expai_probe_result_id_seq
   START 1
   INCREMENT 1

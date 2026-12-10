@@ -1,4 +1,4 @@
--- expai (Exponential Intelligence): the tables expai_conversation, expai_draft_log, expai_probe_result and expai_usage_log (oracle).
+-- expai (Exponential Intelligence): the tables expai_conversation, expai_draft_log, expai_field_provenance, expai_probe_result, expai_translation_review and expai_usage_log (oracle).
 -- Generated from expAiSchema::definition() by bin/php/expaischema.php --write-files with the kernel's
 -- schema handler; bin/php/expaischema.php --install creates the same tables in a running installation.
 
@@ -129,6 +129,7 @@ CREATE TABLE expai_draft_log (
   prompt_summary VARCHAR2(255),
   provider VARCHAR2(40) DEFAULT 'anthropic',
   source VARCHAR2(20),
+  sources CLOB,
   status VARCHAR2(20) DEFAULT 'draft',
   thread_id INTEGER DEFAULT 0 NOT NULL,
   user_id INTEGER DEFAULT 0 NOT NULL,
@@ -180,6 +181,39 @@ END;
 
 CREATE UNIQUE INDEX expai_field_provenance_field ON expai_field_provenance ( contentobject_id, language_code, contentclassattribute_id, version );
 CREATE INDEX expai_field_provenance_log ON expai_field_provenance ( draft_log_id );
+BEGIN
+  EXECUTE IMMEDIATE 'CREATE SEQUENCE se_expai_translation_review';
+EXCEPTION WHEN OTHERS THEN
+  IF SQLCODE != -955 THEN RAISE; END IF;
+END;
+/
+CREATE TABLE expai_translation_review (
+  contentobject_id INTEGER DEFAULT 0 NOT NULL,
+  created INTEGER DEFAULT 0 NOT NULL,
+  draft_log_id INTEGER DEFAULT 0 NOT NULL,
+  id INTEGER NOT NULL,
+  language_code VARCHAR2(20),
+  modified INTEGER DEFAULT 0 NOT NULL,
+  parts_json CLOB,
+  reason VARCHAR2(255),
+  result_version INTEGER DEFAULT 0 NOT NULL,
+  reviewer_id INTEGER DEFAULT 0 NOT NULL,
+  source_version INTEGER DEFAULT 0 NOT NULL,
+  state VARCHAR2(20) DEFAULT 'review',
+  version INTEGER DEFAULT 0 NOT NULL,
+  PRIMARY KEY ( id )
+);
+
+CREATE OR REPLACE TRIGGER expai_translation_review_id_tr
+BEFORE INSERT ON expai_translation_review FOR EACH ROW WHEN (new.id IS NULL)
+BEGIN
+  SELECT se_expai_translation_review.nextval INTO :new.id FROM dual;
+END;
+/
+
+CREATE INDEX expai_translation_review_res ON expai_translation_review ( contentobject_id, result_version );
+CREATE INDEX expai_translation_review_sta ON expai_translation_review ( state, modified );
+CREATE UNIQUE INDEX expai_translation_review_ver ON expai_translation_review ( contentobject_id, version, language_code );
 BEGIN
   EXECUTE IMMEDIATE 'CREATE SEQUENCE se_expai_probe_result';
 EXCEPTION WHEN OTHERS THEN

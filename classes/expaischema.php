@@ -16,6 +16,7 @@
  *   expai_draft_log     one row per version the assistant wrote or filled ("Exponential Intelligence" label)
  *   expai_conversation  the conversation of one user on one node (the full view panel)
  *   expai_field_provenance  one row per field of a version: proposed, written by the assistant, or checked
+ *   expai_translation_review  the review state (for review, accepted, rejected) of a machine-made translation draft
  *   expai_usage_log     one row per request to a model
  *   expai_probe_result  the results of bin/php/expaiprobe.php per model alias (the write gate reads them)
  *
@@ -143,6 +144,8 @@ class expAiSchema
                     'prompt_summary' => $varchar( 255 ),
                     'provider' => $varchar( 40, 'anthropic' ),
                     'source' => $varchar( 20 ),
+                    // the web pages a version was written from (JSON list of url, title, used_for), see expAiDraftLog::record()
+                    'sources' => array( 'type' => 'longtext', 'default' => false ),
                     'status' => $varchar( 20, 'draft' ),
                     'user_id' => $int,
                     'version' => $int,
@@ -175,6 +178,34 @@ class expAiSchema
                     'PRIMARY' => $primary,
                     'expai_field_provenance_field' => array( 'type' => 'unique', 'fields' => array( 'contentobject_id', 'language_code', 'contentclassattribute_id', 'version' ) ),
                     'expai_field_provenance_log' => array( 'type' => 'non-unique', 'fields' => array( 'draft_log_id' ) ),
+                ),
+            ),
+            'expai_translation_review' => array(
+                'name' => 'expai_translation_review',
+                'fields' => array(
+                    'contentobject_id' => $int,
+                    'created' => $int,
+                    'draft_log_id' => $int,
+                    'id' => array( 'type' => 'auto_increment', 'default' => false ),
+                    'language_code' => $varchar( 20 ),
+                    'modified' => $int,
+                    // accepted and rejected parts of a field-wise decision, and the sync state before the draft
+                    'parts_json' => array( 'type' => 'longtext', 'default' => false ),
+                    'reason' => $varchar( 255 ),
+                    // the published version an acceptance made, else 0
+                    'result_version' => $int,
+                    'reviewer_id' => $int,
+                    // the source version the draft was made from
+                    'source_version' => $int,
+                    'state' => $varchar( 20, 'review' ),
+                    'version' => $int,
+                ),
+                // index names start with the table name: the SQLite handler renames any other, which ensure() then reads as missing
+                'indexes' => array(
+                    'PRIMARY' => $primary,
+                    'expai_translation_review_ver' => array( 'type' => 'unique', 'fields' => array( 'contentobject_id', 'version', 'language_code' ) ),
+                    'expai_translation_review_res' => array( 'type' => 'non-unique', 'fields' => array( 'contentobject_id', 'result_version' ) ),
+                    'expai_translation_review_sta' => array( 'type' => 'non-unique', 'fields' => array( 'state', 'modified' ) ),
                 ),
             ),
             'expai_probe_result' => array(

@@ -15,8 +15,15 @@
 | `expai/web` | the web and history tools in the panel ([tools.md](tools.md#web-and-history-tools)). Limitation **Tool**: `web_fetch`, `web_search`, `project_history`; without it all three (each is still offered only once configured) |
 | `expai/translation_sync` | in the Translations section of the Intelligence tab: Check translations, Approve, Translate in full, Skip (`expaitranslation::check`, `approve`, `skip`), with `expai/write`; Approve and Skip also need `content/edit` in that language ([translation-sync.md](translation-sync.md)) |
 | `expai/layouts` | the prompt panel of the layout editor ([layouts.md](layouts.md)): a proposal of blocks from a description (`expailayouts::generate`) and "Apply as draft" (`expailayouts::apply`); also needs `explayouts_ui_api/edit` and `ezjscore/call` (function list `expai`). It does not need `expai/write`. Publishing stays a person's step in the editor |
+| `expai/translation_review` | accepting (as a whole or field by field) and rejecting a translation draft the assistant wrote; also needs `content/read` on the object and `content/edit` plus `content/publish` in the draft's language, checked before anything changes (a missing right refuses the action and changes nothing). No limitation: the language and the subtree come from the content policies. A reviewer with these rights may also review a draft they created (a four-eyes rule belongs to a workflow). A limitation on the role assignment is not evaluated for this policy; restrict reviewers through the content policies. No role has it after installation |
 | `expai/summary` | the view `expai/summary`, the printable "EI: Summary" page (Setup > EI: Summary, and a link in the dashboard's Details): providers, regions, retention, where keys come from (never the keys), roles, lanes, data policy, limits, tools ([summary.md](summary.md)) |
 | `expai/services` | service tools: the read services of expservices that opted in, called by the assistant as the editor ([service-tools.md](service-tools.md)); each call also needs `ezjscore/call` and the access the service declares. Limitation **Domain**: only the services of those domains (`node`, `tags`, ...); without it every opted-in service |
+
+Landing pages ([layout-pages.md](layout-pages.md)) add no policy of expai. The layout tools need `expai/write` and the
+policies of the layout builder (`explayouts/read` to read the options, `explayouts/edit` to write a layout, with its
+`Language` limitation per language); the page, its objects, the release and the discard are checked as the editor's
+own content rights (create, edit per language, publish, show, remove), and the chain `landing_page` needs
+`expai/chain` for it.
 
 The help: Dashboard > EI: Help opens the extension's index in the help center (`exphelp/extensions/expai`) and is shown
 to users with `exphelp/read`; the dashboard's Help link and the "?" links open their page there

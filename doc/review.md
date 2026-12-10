@@ -39,6 +39,10 @@ Rules when staging (`expAiChangeStager`):
 The tool result tells the model the change ids and that nothing is written yet; the step reads "Proposed changes to
 ... for review".
 
+A proposed layout (`create_layout_draft` or `update_layout_draft` in a staged thread) is one change of kind `layout`:
+it is accepted or rejected as a whole, and a plan with a page adds the object tree to it
+([layout-pages.md](layout-pages.md)).
+
 ## The Changes tab
 
 Grouped by object (or **New** object, with its class and the location it goes to) and language, then field in class

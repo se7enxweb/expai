@@ -234,6 +234,18 @@
             .replace( /"/g, '&quot;' ).replace( /'/g, '&#39;' );
     }
 
+    // the web pages a version was written from, as a list of links (web text: escaped, http(s) only)
+    function sourceList( sources, heading ) {
+        var items = ( sources || [] ).filter( function ( source ) { return source && /^https?:\/\//i.test( String( source.url ) ); } );
+        if ( !items.length ) {
+            return '';
+        }
+        return '<div class="exp-ai-sources"><span class="exp-ai-sources-title">' + esc( heading ) + ':</span><ul>' + items.map( function ( source ) {
+            return '<li><a href="' + esc( source.url ) + '" rel="noopener noreferrer" target="_blank">' + esc( source.title || source.url ) + '</a>'
+                + ( source.used_for ? ' <span class="exp-ai-source-use">(' + esc( source.used_for ) + ')</span>' : '' ) + '</li>';
+        } ).join( '' ) + '</ul></div>';
+    }
+
     function fmt( text, args ) {
         text = String( text || '' );
         Object.keys( args || {} ).forEach( function ( key ) {
@@ -698,7 +710,8 @@
                 var info = data.labels[pageKey];
                 var banner = '<div class="exp-ai exp-ai-banner" role="note"><span class="exp-ai-mark" aria-hidden="true"></span><div><strong>'
                     + esc( data.texts.full ) + '</strong><br>' + esc( data.texts.written )
-                    + ( info.model ? ' <span class="exp-ai-model">' + esc( data.texts.model ) + ': ' + esc( info.model ) + '</span>' : '' ) + '</div></div>';
+                    + ( info.model ? ' <span class="exp-ai-model">' + esc( data.texts.model ) + ': ' + esc( info.model ) + '</span>' : '' )
+                    + sourceList( info.sources, data.texts.sources ) + '</div></div>';
                 var anchor = document.querySelector( '#exp-collab .cb-head' )
                     || document.querySelector( '#exp-ai-edit' )
                     || document.querySelector( '.context-block .box-header, .content-view-full .attribute-header, #maincontent h1, .context-title' );

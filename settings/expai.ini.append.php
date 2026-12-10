@@ -691,6 +691,22 @@ Class=expAiToolCreateDraft
 [Tool_update_draft]
 Class=expAiToolUpdateDraft
 
+# Layout tools (doc/tools.md): offered only where explayouts is active. The read needs explayouts/read, the writes
+# expai/write and explayouts/edit; they write layout drafts only, never publish.
+[ToolSettings]
+Tools[]=get_layout_options
+Tools[]=create_layout_draft
+Tools[]=update_layout_draft
+
+[Tool_get_layout_options]
+Class=expAiToolGetLayoutOptions
+
+[Tool_create_layout_draft]
+Class=expAiToolCreateLayoutDraft
+
+[Tool_update_layout_draft]
+Class=expAiToolUpdateLayoutDraft
+
 [PanelSettings]
 # The sections of the full view panel, in this order: [PanelSection_<name>] Template=
 Sections[]=conversation
@@ -729,6 +745,7 @@ Appliers[chain]=expAiChainApplier
 # The chains users may start (policy expai/chain, limitation Chain): [Chain_<id>] and [ChainStep_<id>.<step>]
 Chains[]
 Chains[]=article
+Chains[]=landing_page
 # Where prompt templates (PromptTemplate=) are looked up, relative to the installation; the first that has the file
 # wins, extension/expai/design/admin/templates comes last. Put site prompts in your own extension's directory.
 PromptDirectories[]
@@ -828,6 +845,74 @@ Label=Editor approves
 [ChainStep_article.translate]
 Type=translate
 Label=Translate
+Languages[]
+Languages[]=all
+
+# The chain of a landing page: its subject is an accepted page plan (Subject=page_plan), not a brief, so it is started
+# with the objects the plan created and cannot be started from the chains panel. Review and SEO go through every object
+# of the plan, the checkpoint shows the layout preview of the draft, and nothing is translated before an editor continues.
+[Chain_landing_page]
+Label=Landing page: review, SEO, approve, translate
+Description=Reviews the texts of an accepted page plan object by object, adds meta fields, waits for an editor to look at the layout preview, then translates the page.
+Subject=page_plan
+Steps[]
+Steps[]=review
+Steps[]=seo
+Steps[]=checkpoint
+Steps[]=translate
+Steps[]=layout_translate
+# USD; the run is held when its next step would go beyond it (also the budget of its job group)
+MaxCostPerRun=3.00
+MaxItems=1
+
+[ChainStep_landing_page.review]
+Type=review
+Label=Review
+Model=anthropic.claude-sonnet-5-5
+Lane=auto
+PromptTemplate=expai/chains/landing_page_review.tpl
+Checklist[]
+Checklist[]=No invented facts, figures, names or quotes
+Checklist[]=The text fits the place it has on the page
+Checklist[]=Clear structure and readable sentences
+PassCriteria[]
+PassCriteria[]=score>=80
+PassCriteria[]=issues.high==0
+PassCriteria[]=checklist.failed==0
+OnFail=escalate
+MaxTokens=3000
+
+[ChainStep_landing_page.seo]
+Type=transform
+Label=SEO and QA
+Model=anthropic.claude-haiku-5-5
+Lane=auto
+PromptTemplate=expai/chains/landing_page_seo.tpl
+PassCriteria[]
+PassCriteria[]=links.broken==0
+PassCriteria[]=issues.high==0
+OnFail=escalate
+MaxTokens=1500
+
+[ChainStep_landing_page.checkpoint]
+Type=human
+Label=Editor looks at the page
+
+# In a chain of a page plan the translate step translates every object of the hidden tree in full with the
+# translation service of the language pair ([TranslationSettings]) under the data policy, as a new version published
+# while the page stays hidden; the languages are those of the plan, else all but the main one. ([ChainSettings]
+# TranslateHandler is not used for it.)
+[ChainStep_landing_page.translate]
+Type=translate
+Label=Translate
+Languages[]
+Languages[]=all
+
+# Translates the translatable fields of the layout draft with the translation service of the language pair
+# ([TranslationSettings]) under the data policy; the languages are those of the plan, else all but the main one.
+[ChainStep_landing_page.layout_translate]
+Type=layout_translate
+Label=Translate the layout
 Languages[]
 Languages[]=all
 

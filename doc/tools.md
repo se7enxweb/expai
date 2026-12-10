@@ -136,17 +136,35 @@ editor's edit (or create) permission. The result is `status` ("staged for the ed
 `staged`, `unchanged`, `skipped`, `errors`, and `new_key` for a new object; `create_draft` takes `new_key` to revise
 that proposal. Without an approved plan only one object in one language can be staged.
 
+## Layout tools: get_layout_options, create_layout_draft, update_layout_draft
+
+Offered only where the extension explayouts is active. They call the services of its layouts domain in process as the
+editor. `get_layout_options` (needs `explayouts/read`) returns the layout types with their zones, the block
+definitions and the page plan format. `create_layout_draft` (writes; `plan`, optional `refs` and `node_id`) creates a
+layout draft from a page plan and, with `node_id`, attaches it to that page by a rule that waits until the layout is
+published with the page (without staged review only to a hidden page the assistant prepared; for another node the
+draft is written without the rule and the answer carries `attach_error`); it counts against `MaxDraftsPerConversation`. `update_layout_draft` (writes; `layout_id`,
+`patch`) changes blocks of a draft. An invalid plan or patch writes nothing and the error lists every problem; nothing
+is ever published. The writes need `expai/write` and `explayouts/edit`; without them the error names the missing
+policy and the roles that have it, and the content tools keep working. In a thread with staged review the two write
+tools write nothing: the layout (or the patch) is proposed as one change of kind `layout` in the Changes tab, with
+the object tree of a page plan, and the editor accepts or rejects it as a whole; `create_layout_draft` takes the
+`layout_key` of its answer to revise an open proposal. The whole path is in [layout-pages.md](layout-pages.md). `update_layout_draft` changes only the drafts this conversation created, found in the messages it
+keeps; after the window is compacted or the model is changed, an earlier draft can no longer be updated by the tool
+and is changed in the layout editor.
+
 ## propose_plan (Vector threads)
 
 Stores a plan for bulk work for the editor to approve ([plan-mode.md](plan-mode.md)); it reads and writes no content.
 
 | Input | Type | Required / default |
 | --- | --- | --- |
-| `items` | array of { `action` (create, update, translate), `object_id`, `node_id`, `parent_node_id`, `class`, `languages[]`, `fields[]`, `summary` } | yes |
+| `items` | array of { `action` (create, update, translate, layout), `object_id`, `node_id`, `parent_node_id`, `parent` (`item:<n>` or a node id), `page` (a layout item: the layout plan), `class`, `languages[]`, `fields[]`, `summary` } | yes |
 | `assumptions`, `questions`, `risks` | arrays of strings | no |
+| `languages`, `sources`, `open_points` | arrays: language codes, { `url`, `title`, `used_for` }, strings (a plan with a page) | no |
 
 Checks: a Vector thread; each item against the scope and the editor's permissions (refused items are kept with the
-reason). Result: `plan_id`, `items`, `runnable`, `refused` (item and reason), `estimate` (expected cost, tokens).
+reason). Result: `plan_id`, `items`, `runnable`, `refused` (item and reason), `estimate` (expected cost, tokens); for a plan with a page also `languages`, `dropped_languages`, `sources` (count), `open_points`, `acceptable` ([plan-mode.md](plan-mode.md)).
 
 ## Writing values
 

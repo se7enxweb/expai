@@ -5,6 +5,42 @@
 <context>
     <name>extension/expai/chain</name>
     <message>
+        <source>The translation of the page's objects stopped: %reason Languages still missing: %languages. What is written so far is kept and stays hidden; resume the run to translate the rest.</source>
+        <translation>Die Übersetzung der Objekte der Seite wurde angehalten: %reason Es fehlen noch die Sprachen: %languages. Was bisher geschrieben ist, bleibt erhalten und bleibt verborgen; setzen Sie den Lauf fort, um den Rest zu übersetzen.</translation>
+    </message>
+    <message>
+        <source>Translation of the page into %language was not written for 1 object: no edit right in this language.</source>
+        <translation>Die Übersetzung der Seite nach %language wurde für 1 Objekt nicht geschrieben: kein Bearbeitungsrecht in dieser Sprache.</translation>
+    </message>
+    <message>
+        <source>Translation of the page into %language was not written for %count objects: no edit right in this language.</source>
+        <translation>Die Übersetzung der Seite nach %language wurde für %count Objekte nicht geschrieben: kein Bearbeitungsrecht in dieser Sprache.</translation>
+    </message>
+    <message>
+        <source>Translation of the page into %language: %errors</source>
+        <translation>Übersetzung der Seite nach %language: %errors</translation>
+    </message>
+    <message>
+        <source>Layout translation into %language was not written: no edit right in this language.</source>
+        <translation>Die Layout-Übersetzung nach %language wurde nicht geschrieben: kein Bearbeitungsrecht in dieser Sprache.</translation>
+    </message>
+    <message>
+        <source>Layout translation into %language was not written: a field is longer than %max characters (%fields).</source>
+        <translation>Die Layout-Übersetzung nach %language wurde nicht geschrieben: ein Feld ist länger als %max Zeichen (%fields).</translation>
+    </message>
+    <message>
+        <source>Layout translation into %language: %reason</source>
+        <translation>Layout-Übersetzung nach %language: %reason</translation>
+    </message>
+    <message>
+        <source>Layout translation into %language does not fit the markup of the text; it was not written.</source>
+        <translation>Die Layout-Übersetzung nach %language passt nicht zur Auszeichnung des Textes und wurde nicht geschrieben.</translation>
+    </message>
+    <message>
+        <source>The translation of the page layout stopped: %reason Languages still missing: %languages. What is written so far is kept and stays hidden; resume the run to translate the rest.</source>
+        <translation>Die Übersetzung des Seitenlayouts wurde angehalten: %reason Es fehlen noch die Sprachen: %languages. Was bisher geschrieben ist, bleibt erhalten und bleibt verborgen; setzen Sie den Lauf fort, um den Rest zu übersetzen.</translation>
+    </message>
+    <message>
         <source>Chains</source>
         <translation>Ketten</translation>
     </message>
@@ -280,6 +316,50 @@
         <source>No runs yet.</source>
         <translation>Noch keine Läufe.</translation>
     </message>
+    <message>
+        <source>Release page</source>
+        <translation>Seite freigeben</translation>
+    </message>
+    <message>
+        <source>Discard page</source>
+        <translation>Seite verwerfen</translation>
+    </message>
+    <message>
+        <source>The page is ready: it is written, checked and hidden. Look at the tree and the layout previews, then release or discard the page.</source>
+        <translation>Die Seite ist fertig: sie ist geschrieben, geprüft und versteckt. Sehen Sie sich den Baum und die Layout-Vorschauen an und geben Sie die Seite dann frei oder verwerfen Sie sie.</translation>
+    </message>
+    <message>
+        <source>The release was sent back by the review: %reason The page stays hidden.</source>
+        <translation>Die Freigabe wurde von der Prüfung zurückgegeben: %reason Die Seite bleibt versteckt.</translation>
+    </message>
+    <message>
+        <source>The release was sent back by the review. The page stays hidden.</source>
+        <translation>Die Freigabe wurde von der Prüfung zurückgegeben. Die Seite bleibt versteckt.</translation>
+    </message>
+    <message>
+        <source>The release waits for the review. The page stays hidden until it is accepted.</source>
+        <translation>Die Freigabe wartet auf die Prüfung. Die Seite bleibt versteckt, bis sie angenommen ist.</translation>
+    </message>
+    <message>
+        <source>The page is shown, but a page above it is still hidden.</source>
+        <translation>Die Seite ist freigegeben, aber eine Seite darüber ist noch versteckt.</translation>
+    </message>
+    <message>
+        <source>The page is released.</source>
+        <translation>Die Seite ist freigegeben.</translation>
+    </message>
+    <message>
+        <source>The page is discarded: the tree is in the trash.</source>
+        <translation>Die Seite ist verworfen: der Baum liegt im Papierkorb.</translation>
+    </message>
+    <message>
+        <source>Its layout draft could not be removed.</source>
+        <translation>Ihr Layout-Entwurf konnte nicht entfernt werden.</translation>
+    </message>
+    <message>
+        <source>The chain for this page could not be started.</source>
+        <translation>Die Kette für diese Seite konnte nicht gestartet werden.</translation>
+    </message>
 </context>
 <context>
     <name>extension/expai/error</name>
@@ -294,6 +374,26 @@
     <message>
         <source>You may not start the chain "%chain".</source>
         <translation>Sie dürfen die Kette „%chain“ nicht starten.</translation>
+    </message>
+    <message>
+        <source>The chain "%chain" starts from an accepted page plan, not from a brief.</source>
+        <translation>Die Kette „%chain“ startet von einem genehmigten Seitenplan, nicht von einem Auftrag.</translation>
+    </message>
+    <message>
+        <source>The chain "%chain" does not take a page plan.</source>
+        <translation>Die Kette „%chain“ nimmt keinen Seitenplan an.</translation>
+    </message>
+    <message>
+        <source>The page is not written yet: every object must be published (hidden) before the chain starts.</source>
+        <translation>Die Seite ist noch nicht geschrieben: Jedes Objekt muss (verborgen) veröffentlicht sein, bevor die Kette startet.</translation>
+    </message>
+    <message>
+        <source>The page has no layout draft yet.</source>
+        <translation>Die Seite hat noch keinen Layout-Entwurf.</translation>
+    </message>
+    <message>
+        <source>The texts of a page are changed in the editor; continue or stop the chain.</source>
+        <translation>Die Texte einer Seite werden im Editor geändert; setzen Sie die Kette fort oder stoppen Sie sie.</translation>
     </message>
     <message>
         <source>Write a brief: what should the chain write?</source>
@@ -398,6 +498,10 @@
     <message>
         <source>The answer stream ended early.</source>
         <translation>Die Antwort brach vorzeitig ab.</translation>
+    </message>
+    <message>
+        <source>This page does not exist or you may not decide about it.</source>
+        <translation>Diese Seite gibt es nicht, oder Sie dürfen nicht darüber entscheiden.</translation>
     </message>
 </context>
 <!-- expai chains: end -->
@@ -1545,6 +1649,10 @@
     <message>
         <source>Model</source>
         <translation>Modell</translation>
+    </message>
+    <message>
+        <source>Web sources used</source>
+        <translation>Verwendete Webquellen</translation>
     </message>
 </context>
 <context>
@@ -4038,6 +4146,26 @@
         <translation>Vollständig übersetzen</translation>
     </message>
     <message>
+        <source>Review</source>
+        <translation>Prüfen</translation>
+    </message>
+    <message>
+        <source>For review</source>
+        <translation>Zur Prüfung</translation>
+    </message>
+    <message>
+        <source>For review - in workflow</source>
+        <translation>Zur Prüfung – im Workflow</translation>
+    </message>
+    <message>
+        <source>Accepted</source>
+        <translation>Angenommen</translation>
+    </message>
+    <message>
+        <source>Rejected</source>
+        <translation>Abgelehnt</translation>
+    </message>
+    <message>
         <source>Skip</source>
         <translation>Überspringen</translation>
     </message>
@@ -4921,6 +5049,10 @@
         <translation>Dieser Plan kann nicht mehr freigegeben werden.</translation>
     </message>
     <message>
+        <source>Set the location of the page before approving the plan.</source>
+        <translation>Legen Sie den Ort der Seite fest, bevor Sie den Plan genehmigen.</translation>
+    </message>
+    <message>
         <source>Choose at least one item that can run.</source>
         <translation>Wählen Sie mindestens einen ausführbaren Schritt.</translation>
     </message>
@@ -4969,6 +5101,14 @@
     <message>
         <source>Proposed the new object "%name" for review</source>
         <translation>Das neue Objekt „%name“ zur Prüfung vorgeschlagen</translation>
+    </message>
+    <message>
+        <source>Proposed the layout "%name" for review</source>
+        <translation>Das Layout „%name“ zur Prüfung vorgeschlagen</translation>
+    </message>
+    <message>
+        <source>Proposed changes to the layout draft %id for review</source>
+        <translation>Änderungen am Layout-Entwurf %id zur Prüfung vorgeschlagen</translation>
     </message>
     <message>
         <source>Proposed changes to "%name" for review</source>
@@ -5108,6 +5248,54 @@
     <message>
         <source>Rich text is shown as text; links and formatting are kept.</source>
         <translation>Formatierter Text wird als Text gezeigt; Links und Formatierung bleiben erhalten.</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>Layout</translation>
+    </message>
+    <message>
+        <source>The whole layout: accepted or rejected as one</source>
+        <translation>Das ganze Layout: wird als Ganzes angenommen oder abgelehnt</translation>
+    </message>
+    <message>
+        <source>Zone %zone</source>
+        <translation>Zone %zone</translation>
+    </message>
+    <message>
+        <source>new block</source>
+        <translation>neuer Block</translation>
+    </message>
+    <message>
+        <source>changed block</source>
+        <translation>geänderter Block</translation>
+    </message>
+    <message>
+        <source>Position</source>
+        <translation>Position</translation>
+    </message>
+    <message>
+        <source>Items</source>
+        <translation>Einträge</translation>
+    </message>
+    <message>
+        <source>(not set)</source>
+        <translation>(nicht gesetzt)</translation>
+    </message>
+    <message>
+        <source>on %name</source>
+        <translation>auf %name</translation>
+    </message>
+    <message>
+        <source>Written to layout draft %version</source>
+        <translation>In Layout-Entwurf %version geschrieben</translation>
+    </message>
+    <message>
+        <source>%count layout draft(s) written, not published.</source>
+        <translation>%count Layout-Entwurf/-Entwürfe geschrieben, nicht veröffentlicht.</translation>
+    </message>
+    <message>
+        <source>A layout draft was written but not attached to its page: %error</source>
+        <translation>Ein Layout-Entwurf wurde geschrieben, aber nicht an seine Seite gehängt: %error</translation>
     </message>
     <message>
         <source>Plan · %count item(s)</source>
@@ -5292,6 +5480,70 @@
     <message>
         <source>This plan needs about %needed; the site budget has %left left this month.</source>
         <translation>Dieser Plan braucht etwa %needed; das Budget der Website hat diesen Monat noch %left.</translation>
+    </message>
+    <message>
+        <source>The location is not set.</source>
+        <translation>Der Ort ist nicht festgelegt.</translation>
+    </message>
+    <message>
+        <source>The parent item %n must be an earlier item that creates an object.</source>
+        <translation>Das übergeordnete Element %n muss ein früheres Element sein, das ein Objekt anlegt.</translation>
+    </message>
+    <message>
+        <source>The parent item %n cannot run.</source>
+        <translation>Das übergeordnete Element %n kann nicht ausgeführt werden.</translation>
+    </message>
+    <message>
+        <source>below item %n</source>
+        <translation>unter Element %n</translation>
+    </message>
+    <message>
+        <source>page of item %n</source>
+        <translation>Seite von Element %n</translation>
+    </message>
+    <message>
+        <source>The layout needs a parent: the item that creates its page object (item:&lt;n&gt;) or the node of the page.</source>
+        <translation>Das Layout braucht ein übergeordnetes Element: das Element, das sein Seitenobjekt anlegt (item:&lt;n&gt;), oder den Knoten der Seite.</translation>
+    </message>
+    <message>
+        <source>The page plan is missing.</source>
+        <translation>Der Seitenplan fehlt.</translation>
+    </message>
+    <message>
+        <source>The page refers to %ref, which is not an earlier item that creates an object.</source>
+        <translation>Die Seite verweist auf %ref, das kein früheres Element ist, das ein Objekt anlegt.</translation>
+    </message>
+    <message>
+        <source>The page plan is not valid: %problems</source>
+        <translation>Der Seitenplan ist ungültig: %problems</translation>
+    </message>
+    <message>
+        <source>The site has no content language %language; it is left out and no language is created.</source>
+        <translation>Die Site hat die Inhaltssprache %language nicht; sie wird ausgelassen und keine Sprache angelegt.</translation>
+    </message>
+    <message>
+        <source>Where does the page go? Name the node it is created under; the plan cannot be accepted until the location is set.</source>
+        <translation>Wohin kommt die Seite? Nennen Sie den Knoten, unter dem sie angelegt wird; der Plan kann erst angenommen werden, wenn der Ort feststeht.</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>Layout</translation>
+    </message>
+    <message>
+        <source>Open points</source>
+        <translation>Offene Punkte</translation>
+    </message>
+    <message>
+        <source>Sources</source>
+        <translation>Quellen</translation>
+    </message>
+    <message>
+        <source>Left out (the site does not have them)</source>
+        <translation>Ausgelassen (die Site hat sie nicht)</translation>
+    </message>
+    <message>
+        <source>The plan cannot be accepted yet: set the location of the page.</source>
+        <translation>Der Plan kann noch nicht angenommen werden: Legen Sie den Ort der Seite fest.</translation>
     </message>
     <message>
         <source>No language given.</source>
@@ -6918,6 +7170,257 @@
     </message>
 </context>
 <!-- expai translation services: end -->
+<!-- expai translation review: begin -->
+<context>
+    <name>extension/expai/translation_review</name>
+    <message>
+        <source>A newer version was published after this draft was made: accepting the whole draft would undo it. Take the fields one by one, or reject the draft.</source>
+        <translation>Nach diesem Entwurf wurde eine neuere Version veröffentlicht: Den ganzen Entwurf anzunehmen würde sie rückgängig machen. Übernehmen Sie die Felder einzeln oder lehnen Sie den Entwurf ab.</translation>
+    </message>
+    <message>
+        <source>Exponential Intelligence</source>
+        <translation>Exponential Intelligence</translation>
+    </message>
+    <message>
+        <source>Review of a translation</source>
+        <translation>Prüfung einer Übersetzung</translation>
+    </message>
+    <message>
+        <source>%name, %language, draft version %version</source>
+        <translation>%name, %language, Entwurfsversion %version</translation>
+    </message>
+    <message>
+        <source>Back to the content</source>
+        <translation>Zurück zum Inhalt</translation>
+    </message>
+    <message>
+        <source>There is no draft to review here. It may have been decided or removed.</source>
+        <translation>Hier gibt es keinen Entwurf zu prüfen. Er wurde möglicherweise schon entschieden oder entfernt.</translation>
+    </message>
+    <message>
+        <source>Accepted and published.</source>
+        <translation>Übernommen und veröffentlicht.</translation>
+    </message>
+    <message>
+        <source>Reviewer: %name</source>
+        <translation>Prüfer: %name</translation>
+    </message>
+    <message>
+        <source>Rejected.</source>
+        <translation>Abgelehnt.</translation>
+    </message>
+    <message>
+        <source>Reason: %reason</source>
+        <translation>Grund: %reason</translation>
+    </message>
+    <message>
+        <source>For review - in workflow. A workflow holds this version; its reviewers decide it.</source>
+        <translation>Zur Prüfung – im Workflow. Ein Workflow hält diese Version; dessen Prüfer entscheiden darüber.</translation>
+    </message>
+    <message>
+        <source>You can read this draft but not decide it: you lack the right to review, or to edit or publish in this language.</source>
+        <translation>Sie können diesen Entwurf lesen, aber nicht darüber entscheiden: Es fehlt das Recht zur Prüfung oder zum Bearbeiten oder Veröffentlichen in dieser Sprache.</translation>
+    </message>
+    <message>
+        <source>The source was published again after the draft was made (version %from, now %to). The draft may be out of date.</source>
+        <translation>Die Quelle wurde nach dem Entwurf erneut veröffentlicht (Version %from, jetzt %to). Der Entwurf ist möglicherweise veraltet.</translation>
+    </message>
+    <message>
+        <source>Check the translations of this content again</source>
+        <translation>Übersetzungen dieses Inhalts erneut prüfen</translation>
+    </message>
+    <message>
+        <source>%changed of %count block(s) changed</source>
+        <translation>%changed von %count Block/Blöcken geändert</translation>
+    </message>
+    <message>
+        <source>The structure of the draft differs from the source, so the whole field is shown as one block and can only be taken or left as a whole.</source>
+        <translation>Der Aufbau des Entwurfs weicht von der Quelle ab. Deshalb wird das ganze Feld als ein Block gezeigt und kann nur ganz übernommen oder ganz verworfen werden.</translation>
+    </message>
+    <message>
+        <source>Take the whole field</source>
+        <translation>Ganzes Feld übernehmen</translation>
+    </message>
+    <message>
+        <source>Source</source>
+        <translation>Quelle</translation>
+    </message>
+    <message>
+        <source>Draft</source>
+        <translation>Entwurf</translation>
+    </message>
+    <message>
+        <source>Take this block</source>
+        <translation>Diesen Block übernehmen</translation>
+    </message>
+    <message>
+        <source>Edit the draft</source>
+        <translation>Entwurf bearbeiten</translation>
+    </message>
+    <message>
+        <source>Decision</source>
+        <translation>Entscheidung</translation>
+    </message>
+    <message>
+        <source>Accepting publishes the translation as a new version made in your name, through the publishing workflow of the content, if there is one. Edited blocks are taken with it. Rejecting removes the draft; nothing is translated again by itself.</source>
+        <translation>Beim Übernehmen wird die Übersetzung als neue Version in Ihrem Namen veröffentlicht, über den Veröffentlichungs-Workflow des Inhalts, falls es einen gibt. Bearbeitete Blöcke werden mit übernommen. Beim Ablehnen wird der Entwurf entfernt; nichts wird von selbst erneut übersetzt.</translation>
+    </message>
+    <message>
+        <source>Accept and publish</source>
+        <translation>Übernehmen und veröffentlichen</translation>
+    </message>
+    <message>
+        <source>Accept the chosen parts</source>
+        <translation>Gewählte Teile übernehmen</translation>
+    </message>
+    <message>
+        <source>Reason for rejecting (optional)</source>
+        <translation>Grund der Ablehnung (optional)</translation>
+    </message>
+    <message>
+        <source>Reject the draft</source>
+        <translation>Entwurf ablehnen</translation>
+    </message>
+    <message>
+        <source>Accepted. A workflow holds the new version; it is published when the workflow ends.</source>
+        <translation>Übernommen. Ein Workflow hält die neue Version; sie wird veröffentlicht, wenn der Workflow endet.</translation>
+    </message>
+    <message>
+        <source>Accepted. The new version is a draft that is not published yet.</source>
+        <translation>Übernommen. Die neue Version ist ein Entwurf und noch nicht veröffentlicht.</translation>
+    </message>
+    <message>
+        <source>Reject the draft? It is removed.</source>
+        <translation>Entwurf ablehnen? Er wird entfernt.</translation>
+    </message>
+    <message>
+        <source>Working...</source>
+        <translation>Einen Moment …</translation>
+    </message>
+    <message>
+        <source>Edited blocks are only taken by "Accept and publish". Reset the edits or use that button.</source>
+        <translation>Bearbeitete Blöcke werden nur mit „Übernehmen und veröffentlichen“ übernommen. Setzen Sie die Änderungen zurück oder verwenden Sie diese Schaltfläche.</translation>
+    </message>
+    <message>
+        <source>Nothing was chosen. Choose a part, or reject the draft.</source>
+        <translation>Es wurde nichts gewählt. Wählen Sie einen Teil oder lehnen Sie den Entwurf ab.</translation>
+    </message>
+    <message>
+        <source>Refused:</source>
+        <translation>Abgelehnt:</translation>
+    </message>
+    <message>
+        <source>The review table is not installed (bin/php/expaischema.php --install).</source>
+        <translation>Die Prüftabelle ist nicht installiert (bin/php/expaischema.php --install).</translation>
+    </message>
+    <message>
+        <source>There is no draft to review here any more.</source>
+        <translation>Hier gibt es keinen Entwurf zu prüfen.</translation>
+    </message>
+    <message>
+        <source>The draft was decided already, or someone is deciding it now. Reload the page.</source>
+        <translation>Über den Entwurf ist schon entschieden, oder jemand entscheidet gerade darüber. Laden Sie die Seite neu.</translation>
+    </message>
+    <message>
+        <source>A workflow holds this version. The reviewers of the workflow decide it.</source>
+        <translation>Ein Workflow hält diese Version. Die Prüfer des Workflows entscheiden darüber.</translation>
+    </message>
+    <message>
+        <source>This version is not a draft any more.</source>
+        <translation>Diese Version ist kein Entwurf mehr.</translation>
+    </message>
+    <message>
+        <source>The draft is not in a language that can be reviewed.</source>
+        <translation>Der Entwurf liegt nicht in einer Sprache vor, die geprüft werden kann.</translation>
+    </message>
+    <message>
+        <source>You may not review translation drafts.</source>
+        <translation>Sie dürfen Übersetzungsentwürfe nicht prüfen.</translation>
+    </message>
+    <message>
+        <source>You may not read this content.</source>
+        <translation>Sie dürfen diesen Inhalt nicht lesen.</translation>
+    </message>
+    <message>
+        <source>You may not edit this content in this language.</source>
+        <translation>Sie dürfen diesen Inhalt in dieser Sprache nicht bearbeiten.</translation>
+    </message>
+    <message>
+        <source>You may not publish this content in this language.</source>
+        <translation>Sie dürfen diesen Inhalt in dieser Sprache nicht veröffentlichen.</translation>
+    </message>
+    <message>
+        <source>An edited block does not belong to this draft.</source>
+        <translation>Ein bearbeiteter Block gehört nicht zu diesem Entwurf.</translation>
+    </message>
+    <message>
+        <source>An edited block lost or changed a placeholder (links, embeds, emphasis). Keep every &lt;n&gt;...&lt;/n&gt; and &lt;n/&gt; of the block.</source>
+        <translation>Ein bearbeiteter Block hat einen Platzhalter verloren oder verändert (Links, Einbettungen, Hervorhebungen). Behalten Sie jedes &lt;n&gt;…&lt;/n&gt; und &lt;n/&gt; des Blocks.</translation>
+    </message>
+    <message>
+        <source>The text would lose links, embeds or anchors the published text has.</source>
+        <translation>Der Text würde Links, Einbettungen oder Anker verlieren, die der veröffentlichte Text hat.</translation>
+    </message>
+    <message>
+        <source>The new version could not be written. Nothing was changed.</source>
+        <translation>Die neue Version konnte nicht geschrieben werden. Es wurde nichts geändert.</translation>
+    </message>
+    <message>
+        <source>The object has no translation in this language yet: the draft cannot be accepted here, reject it or publish it from the edit view.</source>
+        <translation>Das Objekt hat in dieser Sprache noch keine Übersetzung: Der Entwurf kann hier nicht angenommen werden. Lehnen Sie ihn ab oder veröffentlichen Sie ihn in der Bearbeitungsansicht.</translation>
+    </message>
+    <message>
+        <source>A required field has no content.</source>
+        <translation>Ein Pflichtfeld hat keinen Inhalt.</translation>
+    </message>
+    <message>
+        <source>The version could not be published. Nothing was changed.</source>
+        <translation>Die Version konnte nicht veröffentlicht werden. Es wurde nichts geändert.</translation>
+    </message>
+    <message>
+        <source>A workflow stopped the publication.</source>
+        <translation>Ein Workflow hat die Veröffentlichung angehalten.</translation>
+    </message>
+    <message>
+        <source>A chosen part does not belong to this draft.</source>
+        <translation>Ein gewählter Teil gehört nicht zu diesem Entwurf.</translation>
+    </message>
+    <message>
+        <source>Blocks of this field cannot be taken one by one: take or leave the whole field.</source>
+        <translation>Die Blöcke dieses Feldes lassen sich nicht einzeln übernehmen: Übernehmen oder verwerfen Sie das ganze Feld.</translation>
+    </message>
+    <message>
+        <source>A table cell cannot be taken alone: take the whole field.</source>
+        <translation>Eine Tabellenzelle lässt sich nicht einzeln übernehmen: Übernehmen Sie das ganze Feld.</translation>
+    </message>
+    <message>
+        <source>A chosen block would drop links, embeds or anchors of the published text: take the whole field.</source>
+        <translation>Ein gewählter Block würde Links, Einbettungen oder Anker des veröffentlichten Textes verlieren: Übernehmen Sie das ganze Feld.</translation>
+    </message>
+    <message>
+        <source>The decision was refused.</source>
+        <translation>Die Entscheidung wurde abgelehnt.</translation>
+    </message>
+</context>
+<context>
+    <name>extension/expai/error</name>
+    <message>
+        <source>You may not review translation drafts.</source>
+        <translation>Sie dürfen Übersetzungsentwürfe nicht prüfen.</translation>
+    </message>
+    <message>
+        <source>There is no draft to review here any more.</source>
+        <translation>Hier gibt es keinen Entwurf zu prüfen.</translation>
+    </message>
+</context>
+<context>
+    <name>extension/expai/help</name>
+    <message>
+        <source>translation review</source>
+        <translation>Übersetzungsprüfung</translation>
+    </message>
+</context>
+<!-- expai translation review: end -->
 <!-- expai layouts: begin -->
 <context>
     <name>extension/expai/layouts</name>
