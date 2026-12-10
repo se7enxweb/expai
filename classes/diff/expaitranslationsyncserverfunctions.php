@@ -254,6 +254,7 @@ class expAiTranslationSyncServerFunctions extends ezjscServerFunctions
             case 'required': return ezpI18n::tr( 'extension/expai/translation_review', 'A required field has no content.' );
             case 'publish_failed': return ezpI18n::tr( 'extension/expai/translation_review', 'The version could not be published. Nothing was changed.' );
             case 'stopped': return ezpI18n::tr( 'extension/expai/translation_review', 'A workflow stopped the publication.' );
+            case 'stale': return ezpI18n::tr( 'extension/expai/translation_review', 'A newer version was published after this draft was made: accepting the whole draft would undo it. Take the fields one by one, or reject the draft.' );
             case 'part_unknown': return ezpI18n::tr( 'extension/expai/translation_review', 'A chosen part does not belong to this draft.' );
             case 'whole_fields': return ezpI18n::tr( 'extension/expai/translation_review', 'Blocks of this field cannot be taken one by one: take or leave the whole field.' );
             case 'nothing': return ezpI18n::tr( 'extension/expai/translation_review', 'Nothing was chosen. Choose a part, or reject the draft.' );
@@ -293,7 +294,8 @@ class expAiTranslationSyncServerFunctions extends ezjscServerFunctions
     {
         $object = self::guard( false, 'translation_review' );
         $row = self::reviewRow( $object );
-        $view = expAiTranslationReviewView::forRow( $row );
+        // read on the object is not enough for the content of an unpublished draft
+        $view = expAiPolicy::canReadDraft( $object, (int) $row->attribute( 'version' ), (string) $row->attribute( 'language_code' ) ) ? expAiTranslationReviewView::forRow( $row ) : array();
         return array( 'review' => self::reviewData( $row, self::reviewExtra( $object, $row ) ),
                       'attributes' => isset( $view['attributes'] ) ? $view['attributes'] : array(),
                       'source_changed' => isset( $view['source_changed'] ) ? $view['source_changed'] : array( 'changed' => false, 'from' => 0, 'to' => 0 ) );

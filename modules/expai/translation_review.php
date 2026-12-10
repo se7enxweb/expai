@@ -35,7 +35,8 @@ if ( $row instanceof expAiTranslationReview )
     $reason = expAiPolicy::canReview( $object, $language );
     $draft = $object->version( $version );
     $inWorkflow = $draft instanceof eZContentObjectVersion && (int) $draft->attribute( 'status' ) === eZContentObjectVersion::STATUS_PENDING;
-    $data = expAiTranslationReviewView::forRow( $row );
+    // read on the object is not enough for the content of an unpublished draft
+    $data = expAiPolicy::canReadDraft( $object, $version, $language ) ? expAiTranslationReviewView::forRow( $row ) : array();
 }
 
 $languages = eZContentLanguage::fetchByLocale( $language );

@@ -252,6 +252,10 @@ class expAiTranslationReviewAccept
         // (the field-wise path builds a new translation from the chosen whole fields instead)
         if ( !isset( $request['parts'] ) && !in_array( $language, array_keys( $object->allLanguages() ), true ) )
             return self::result( 'new_language', $state );
+        // The whole-draft copy carries every language of the draft; a version published after the draft was made would be
+        // undone, also in languages the reviewer may not publish. The field-wise path builds on the published version.
+        if ( !isset( $request['parts'] ) && (int) $object->attribute( 'current_version' ) > $draftNo )
+            return self::result( 'stale', $state );
 
         $sourceLanguage = (string) $object->attribute( 'initial_language_code' );
         $note = expAiTranslationReviewView::sourceChangedNote( (int) $row->attribute( 'source_version' ),

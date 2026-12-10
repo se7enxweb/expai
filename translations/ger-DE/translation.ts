@@ -6942,6 +6942,10 @@
 <context>
     <name>extension/expai/translation_review</name>
     <message>
+        <source>A newer version was published after this draft was made: accepting the whole draft would undo it. Take the fields one by one, or reject the draft.</source>
+        <translation>Nach diesem Entwurf wurde eine neuere Version veröffentlicht: Den ganzen Entwurf anzunehmen würde sie rückgängig machen. Übernehmen Sie die Felder einzeln oder lehnen Sie den Entwurf ab.</translation>
+    </message>
+    <message>
         <source>Exponential Intelligence</source>
         <translation>Exponential Intelligence</translation>
     </message>

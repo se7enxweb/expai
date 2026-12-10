@@ -78,6 +78,19 @@ class expAiPolicy
         return '';
     }
 
+    /**
+     * Whether $user may read the content of version $versionNo of $object in $language (content/versionread on that
+     * version); read on the object alone covers only the published version.
+     */
+    public static function canReadDraft( eZContentObject $object, $versionNo, $language, ?eZUser $user = null )
+    {
+        $user = $user ?: eZUser::currentUser();
+        $version = $object->version( (int) $versionNo );
+        if ( !$user instanceof eZUser || !$version instanceof eZContentObjectVersion )
+            return false;
+        return (int) $version->checkAccess( 'versionread', false, false, false, (string) $language, (int) $user->attribute( 'contentobject_id' ) ) === 1;
+    }
+
     /** @return array the providers of every configured [Provider_<id>] (the role editor's Provider limitation) */
     public function providers()
     {
