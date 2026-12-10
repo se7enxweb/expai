@@ -264,7 +264,6 @@
                         "version": 1
                     },
                     "options": {
-                        "unique": true,
                         "name": "expai_field_provenance_field"
                     }
                 },
@@ -453,6 +452,48 @@
                     },
                     "options": {
                         "name": "expai_thread_run_conv"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "expai_translation_review",
+            "indexes": [
+                {
+                    "keys": {
+                        "id": 1
+                    },
+                    "options": {
+                        "unique": true,
+                        "name": "PRIMARY"
+                    }
+                },
+                {
+                    "keys": {
+                        "contentobject_id": 1,
+                        "version": 1,
+                        "language_code": 1
+                    },
+                    "options": {
+                        "name": "expai_translation_review_ver"
+                    }
+                },
+                {
+                    "keys": {
+                        "contentobject_id": 1,
+                        "result_version": 1
+                    },
+                    "options": {
+                        "name": "expai_translation_review_res"
+                    }
+                },
+                {
+                    "keys": {
+                        "state": 1,
+                        "modified": 1
+                    },
+                    "options": {
+                        "name": "expai_translation_review_sta"
                     }
                 }
             ]

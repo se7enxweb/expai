@@ -147,11 +147,18 @@ The applier refuses (the job ends dead, the section shows "Failed" with the reas
 - an answer without a text for a block, or cut off at `max_tokens`,
 - a patch when the translation was edited after the patch was planned (check again).
 
+## Review step
+
+Every draft the sync writes also gets a row in `expai_translation_review` and waits for a decision: an editor reviews
+it side by side with the source, accepts it (whole or field by field) or rejects it with a reason; accepting
+publishes. See [translation-review.md](translation-review.md).
+
 ## Where the state is kept
 
 Per object and translation in `ezsite_data` under `expai_tsync:<object id>:<language>` (JSON: decision, base, versions,
 metrics, estimate, job uuid, draft version, who checked, approved or skipped, and the translation service: `provider`,
-`provider_label`, `provider_kind`, `provider_reason`; a row without `provider` was stored for `llm`). No table of its own.
+`provider_label`, `provider_kind`, `provider_reason`; a row without `provider` was stored for `llm`). No table of its own;
+the review of a draft is kept in `expai_translation_review` ([translation-review.md](translation-review.md)).
 
 ## Permissions
 
@@ -160,6 +167,7 @@ metrics, estimate, job uuid, draft version, who checked, approved or skipped, an
 | `expai/write` | to see the Translations section |
 | `expai/translation_sync` | Check translations, Approve, Translate in full, Skip |
 | `content/edit` in the language | Approve and Skip of that language; the draft itself |
+| `expai/translation_review` with `content/read`, `content/edit` and `content/publish` in the language | accepting or rejecting a draft the assistant wrote |
 | `expqueue/view` | the link to the job |
 
 ## Limits

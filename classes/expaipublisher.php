@@ -115,14 +115,7 @@ class expAiPublisher
                                       array( '%fields' => implode( ', ', $missing ) ) );
         $expected = expAiApprovalCheck::check( $object, $version );
 
-        $behaviour = new ezpContentPublishingBehaviour();
-        $behaviour->isTemporary = true;
-        $behaviour->disableAsynchronousPublishing = true;
-        ezpContentPublishingBehaviour::setBehaviour( $behaviour );
-        eZOperationHandler::execute( 'content', 'publish', array( 'object_id' => (int) $objectID, 'version' => (int) $versionNumber ) );
-
-        $fresh = eZContentObjectVersion::fetchVersion( (int) $versionNumber, (int) $objectID );
-        $status = $fresh ? (int) $fresh->attribute( 'status' ) : -1;
+        $status = self::runPublish( $objectID, $versionNumber );
         $url = '';
         if ( $status === eZContentObjectVersion::STATUS_PUBLISHED )
         {
@@ -157,18 +150,7 @@ class expAiPublisher
         $db->begin();
         try
         {
-            $auditVersion = array( 'version' => (int) $version->attribute( 'version' ), 'status' => (int) $version->attribute( 'status' ),
-                                   'language' => (string) $version->initialLanguageCode() );
-            $name = (string) $object->attribute( 'name' );
-            if ( class_exists( 'expAuditHook' ) )
-                expAuditHook::muted( 'content.object.purge', function () use ( $version ) { $version->removeThis(); } );
-            else
-                $version->removeThis();
-            if ( class_exists( 'expAuditHook' ) )
-                expAuditHook::emit( 'content.version.remove', array(
-                    'object' => array( 'type' => 'version', 'id' => (string) $auditVersion['version'], 'object_id' => (int) $objectID,
-                                       'name' => $name !== '' ? $name : null ),
-                    'before' => array( 'versions' => array( $auditVersion ), 'discard' => true ) ) );
+            self::removeVersion( $object, $version );
             $db->commit();
         }
         catch ( Throwable $e )
@@ -179,5 +161,43 @@ class expAiPublisher
         }
         $log->setStatus( expAiDraftLog::STATUS_DISCARDED );
         return array( 'status' => expAiDraftLog::STATUS_DISCARDED );
+    }
+
+    /**
+     * The publish operation as the current user, with asynchronous publishing off for this call, so a workflow that
+     * holds the version leaves it pending at once instead of in the publishing queue.
+     * @return int the version's status afterwards (eZContentObjectVersion::STATUS_*), -1 when it is gone
+     */
+    public static function runPublish( $objectID, $versionNumber )
+    {
+        $behaviour = new ezpContentPublishingBehaviour();
+        $behaviour->isTemporary = true;
+        $behaviour->disableAsynchronousPublishing = true;
+        ezpContentPublishingBehaviour::setBehaviour( $behaviour );
+        eZOperationHandler::execute( 'content', 'publish', array( 'object_id' => (int) $objectID, 'version' => (int) $versionNumber ) );
+
+        $fresh = eZContentObjectVersion::fetchVersion( (int) $versionNumber, (int) $objectID );
+        return $fresh ? (int) $fresh->attribute( 'status' ) : -1;
+    }
+
+    /**
+     * Removes a draft version as the edit form's Discard does, with one audit record of the removal instead of the
+     * purge records of the kernel. The caller checks the right to do so and holds the transaction.
+     */
+    public static function removeVersion( eZContentObject $object, eZContentObjectVersion $version )
+    {
+        $auditVersion = array( 'version' => (int) $version->attribute( 'version' ), 'status' => (int) $version->attribute( 'status' ),
+                               'language' => (string) $version->initialLanguageCode() );
+        $name = (string) $object->attribute( 'name' );
+        if ( !class_exists( 'expAuditHook' ) )
+        {
+            $version->removeThis();
+            return;
+        }
+        expAuditHook::muted( 'content.object.purge', function () use ( $version ) { $version->removeThis(); } );
+        expAuditHook::emit( 'content.version.remove', array(
+            'object' => array( 'type' => 'version', 'id' => (string) $auditVersion['version'], 'object_id' => (int) $object->attribute( 'id' ),
+                               'name' => $name !== '' ? $name : null ),
+            'before' => array( 'versions' => array( $auditVersion ), 'discard' => true ) ) );
     }
 }

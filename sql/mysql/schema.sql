@@ -1,4 +1,4 @@
--- expai (Exponential Intelligence): the tables expai_conversation, expai_draft_log, expai_probe_result and expai_usage_log (mysql).
+-- expai (Exponential Intelligence): the tables expai_conversation, expai_draft_log, expai_field_provenance, expai_probe_result, expai_translation_review and expai_usage_log (mysql).
 -- Generated from expAiSchema::definition() by bin/php/expaischema.php --write-files with the kernel's
 -- schema handler; bin/php/expaischema.php --install creates the same tables in a running installation.
 
@@ -126,6 +126,26 @@ CREATE TABLE expai_field_provenance (
   PRIMARY KEY ( id ),
   UNIQUE KEY expai_field_provenance_field ( contentobject_id, language_code, contentclassattribute_id, version ),
   KEY expai_field_provenance_log ( draft_log_id )
+) ENGINE=InnoDB;
+
+CREATE TABLE expai_translation_review (
+  contentobject_id int(11) NOT NULL DEFAULT '0',
+  created int(11) NOT NULL DEFAULT '0',
+  draft_log_id int(11) NOT NULL DEFAULT '0',
+  id int(11) NOT NULL AUTO_INCREMENT,
+  language_code varchar(20) NOT NULL DEFAULT '',
+  modified int(11) NOT NULL DEFAULT '0',
+  parts_json longtext,
+  reason varchar(255) NOT NULL DEFAULT '',
+  result_version int(11) NOT NULL DEFAULT '0',
+  reviewer_id int(11) NOT NULL DEFAULT '0',
+  source_version int(11) NOT NULL DEFAULT '0',
+  state varchar(20) NOT NULL DEFAULT 'review',
+  version int(11) NOT NULL DEFAULT '0',
+  PRIMARY KEY ( id ),
+  UNIQUE KEY expai_translation_review_ver ( contentobject_id, version, language_code ),
+  KEY expai_translation_review_res ( contentobject_id, result_version ),
+  KEY expai_translation_review_sta ( state, modified )
 ) ENGINE=InnoDB;
 
 CREATE TABLE expai_probe_result (

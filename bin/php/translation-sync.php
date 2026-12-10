@@ -9,14 +9,21 @@
  *   --approve                 queue the patch or full translation of --languages (as an editor's approval would)
  *   --mode=patch|full         with --approve: force the mode
  *   --skip                    mark --languages as up to date with the current source version
+ *   --accept                  publish the whole draft of --languages that waits for review (as the reviewer of --login)
+ *   --reject                  reject that draft; the translation is offered again (nothing is queued)
+ *   --reason=<text>           with --reject: why (kept with the decision, up to 255 characters)
  *   --status                  print the stored decisions and job states
  *   --diff                    print the hunks of the source-language change per translation
  *   --provider=<id>           the translation service that must translate (llm, deepl, ...: a [TranslationProvider_<id>]
  *                             group); without it the rules of [TranslationSettings] choose (doc/translation-providers.md)
- *   --login=<user>            the user (drafts are written and jobs run as this user; required for --approve)
+ *   --login=<user>            the user (drafts are written and jobs run as this user; required for --approve, --accept
+ *                             and --reject: the user needs the policy expai/translation_review and the rights of the content)
  *   --json                    the report as JSON
  *
- * Without --approve, --skip or --status it does what the workflow event does after a publish: decide for every
+ * --accept and --reject take the draft the sync state names for each of --languages; there is no block-wise decision
+ * here (the review view does that). A refusal is printed with its reason and the script exits with 2.
+ *
+ * Without --approve, --skip, --accept, --reject or --status it does what the workflow event does after a publish: decide for every
  * translation, store the decisions, and queue the patches that are below the thresholds of expai.ini [TranslationSync].
  * Every line names the translation service. When no translation service can take a translation (state no_provider or
  * blocked) the reason is printed and the script exits with 2.
@@ -36,10 +43,11 @@ $cli = eZCLI::instance();
 $script = eZScript::instance( array( 'description' => "Translation sync of Exponential Intelligence: decide, queue, skip or show the updates of translations\n",
                                      'use-session' => false, 'use-modules' => true, 'use-extensions' => true ) );
 $script->startup();
-$options = $script->getOptions( '[object:][languages:][dry-run][approve][mode:][skip][status][diff][provider:][login:][json]', '', array(
+$options = $script->getOptions( '[object:][languages:][dry-run][approve][mode:][skip][accept][reject][reason:][status][diff][provider:][login:][json]', '', array(
     'object' => 'the object: id or remote id', 'languages' => 'only these translations, separated by commas',
     'dry-run' => 'decide and print only', 'approve' => 'queue the update of --languages', 'mode' => 'with --approve: patch or full',
-    'skip' => 'mark --languages as up to date', 'status' => 'print the stored decisions', 'diff' => 'print the hunks of the source change',
+    'skip' => 'mark --languages as up to date', 'accept' => 'publish the draft of --languages that waits for review',
+    'reject' => 'reject that draft', 'reason' => 'with --reject: why', 'status' => 'print the stored decisions', 'diff' => 'print the hunks of the source change',
     'provider' => 'the translation service that must translate (llm, deepl, ...)', 'login' => 'the user', 'json' => 'print the report as JSON' ) );
 expAiScript::requireSiteAccess( $script, $options );
 $script->initialize();
@@ -86,9 +94,23 @@ $line = function ( $code, array $row )
                     !empty( $row['job_uuid'] ) ? '  job ' . $row['job_uuid'] : '' );
 };
 
+$problem = expAiTranslationReviewCommand::problem( $options, eZUser::currentUser()->isRegistered() );
+if ( $problem !== '' )
+    $fail( $problem );
+$review = expAiTranslationReviewCommand::action( $options );
+if ( $review !== '' && !$languages )
+    $fail( '--languages is required with --' . $review );
+$refused = 0;
+
 try
 {
-    if ( $options['approve'] || $options['skip'] )
+    if ( $review !== '' )
+    {
+        $status = $sync->status( $object );
+        $report['review'] = expAiTranslationReviewCommand::decide( $object, $review, eZUser::currentUser(), $languages, $status['languages'], (string) $options['reason'] );
+        $refused = expAiTranslationReviewCommand::refused( $report['review'] );
+    }
+    elseif ( $options['approve'] || $options['skip'] )
     {
         if ( !$languages )
             $fail( '--languages is required with --approve and --skip' );
@@ -132,7 +154,10 @@ else
                   . ( $options['dry-run'] ? ' (dry run: nothing stored or queued)' : '' ) );
     foreach ( $report['languages'] as $language => $row )
         $cli->output( $line( $language, $row ) );
-    if ( !$report['languages'] )
+    foreach ( isset( $report['review'] ) ? $report['review'] : array() as $language => $row )
+        $cli->output( sprintf( '%-8s %-8s %s%s', $language, $row['ok'] ? $review : 'refused', $row['ok'] ? ( $row['status'] !== '' ? $row['status'] : $row['state'] ) : $row['reason'] . ': ' . $row['text'],
+                               $row['result_version'] ? '  version ' . $row['result_version'] : '' ) );
+    if ( !$report['languages'] && !isset( $report['review'] ) )
         $cli->output( 'No translations to keep in step.' );
     foreach ( isset( $report['diff'] ) ? $report['diff'] : array() as $language => $diff )
     {
@@ -156,4 +181,6 @@ foreach ( $report['languages'] as $row )
         ++$unserved;
 if ( $unserved )
     $cli->error( 'FAIL ' . $unserved . ' translation(s) without a translation service' );
-$script->shutdown( $unserved ? 2 : 0 );
+if ( $refused )
+    $cli->error( 'FAIL ' . $refused . ' draft(s) not ' . ( $review === expAiTranslationReviewCommand::ACCEPT ? 'accepted' : 'rejected' ) );
+$script->shutdown( $unserved || $refused ? 2 : 0 );

@@ -86,7 +86,20 @@
                 if ( row.draft_version ) {
                     job += ( job ? '<br>' : '' ) + '<a href="' + esc( ExpAi.url( 'content/versionview/' + data.object_id + '/' + row.draft_version + '/' + row.language ) ) + '">' + esc( strings.view_draft ) + '</a>';
                 }
+                // the review of the draft: a badge, and a button to the review page (doc/translation-review.md)
+                var review = row.review || null;
+                if ( review ) {
+                    var badge = review.state === 'accepted' ? strings.review_accepted : review.state === 'rejected' ? strings.review_rejected
+                              : review.in_workflow || review.held ? strings.review_in_workflow : strings.review_open;
+                    status += '<br><span class="exp-ai-muted-badge exp-ai-tr-review" data-review="' + esc( review.state ) + '">' + esc( badge ) + '</span>';
+                    if ( review.state === 'rejected' && review.reason ) {
+                        status += ' <span class="exp-ai-hint">' + esc( review.reason ) + '</span>';
+                    }
+                }
                 var actions = '';
+                if ( review && review.state === 'review' && review.can_review && !review.in_workflow && !review.held && row.draft_version ) {
+                    actions += '<a class="button exp-ai-btn exp-ai-tr-review-link" href="' + esc( ExpAi.url( 'expai/translation_review/' + data.object_id + '/' + row.draft_version ) ) + '">' + esc( strings.review ) + '</a> ';
+                }
                 // no translation service can take it: nothing to approve until the settings change (Check translations asks again)
                 var unserved = state === 'no_provider' || state === 'blocked';
                 if ( data.can_act && row.can_edit ) {

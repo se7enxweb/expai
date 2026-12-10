@@ -16,6 +16,8 @@
  *   expai/vector        the Vector workspace and its functions (expaivector::*), with expai/write; limitations
  *                       Subtree, Section (the scope must lie inside), Scope (node, subtree, class), Review (staged, direct)
  *   expai/translation_sync  Check, Approve and Skip of translation updates (the Translations section of the tab)
+ *   expai/translation_review  accepting and rejecting translation drafts the assistant wrote, with content/edit and
+ *                             content/publish in the target language (expAiPolicy::canReview())
  *   expai/layouts       the prompt panel of the layout editor (doc/layouts.md): a proposal from a description, applied
  *                       to the layout's draft (ezjscore functions expailayouts::*); with explayouts_ui_api/edit
  *   expai/summary       the view expai/summary: the printable "EI: Summary" page (providers, regions, key sources, roles,
@@ -30,6 +32,8 @@
  *                    (offset)/<n>; POST starts runs and approves, asks for changes, stops or continues them
  *   expai/vector     the Vector workspace: threads, conversation and steps, plan/diff/cost (doc/vector.md);
  *                    (thread)/<uuid>, (node)/<node id>, (tab)/plan|diff|cost, (shelf)/settled|archived
+ *   expai/translation_review  the review of a translation draft the assistant wrote, source and draft side by side
+ *                    (translation_review)/<object id>/<version>, accept, field-wise accept and reject (expai/translation_review)
  *   expai/summary    the "EI: Summary" page for a data protection officer, printable (expai/summary)
  *
  * @copyright Copyright (C) 1998 - 2026 Exponential Foundation and 7x; All rights reserved.
@@ -92,6 +96,15 @@ $ViewList['chain'] = array(
                                     'ExpAiChainResumeButton' => 'ResumeRun' ),
     'unordered_params' => array( 'run' => 'Run', 'offset' => 'Offset' ) );
 
+// The review of a translation draft (classes/diff/expaitranslationreviewview.php, doc/translation-review.md): the shell
+// with the blocks; the decisions go through expaitranslation::accept|reject. (language)/<code> narrows the row.
+$ViewList['translation_review'] = array(
+    'default_navigation_part' => 'ezmynavigationpart',
+    'script' => 'translation_review.php',
+    'functions' => array( 'translation_review' ),
+    'params' => array( 'ObjectID', 'Version' ),
+    'unordered_params' => array( 'language' => 'Language' ) );
+
 // Vector (classes/vector/, doc/vector.md): the shell only; threads and steps come through expaivector::*
 $ViewList['vector'] = array(
     'default_navigation_part' => 'ezmynavigationpart',
@@ -145,6 +158,10 @@ $FunctionList['web'] = array(
 // Translation sync (classes/diff/, doc/translation-sync.md): Check, Approve and Skip in the Translations section of the
 // Intelligence tab (expaitranslation::check|approve|skip), with expai/write; the drafts need content/edit in the language
 $FunctionList['translation_sync'] = array();
+
+// Translation review (doc/translation-sync.md): accept and reject of a translation draft the assistant wrote; no
+// limitation, the language and subtree come from content/edit and content/publish (expAiPolicy::canReview())
+$FunctionList['translation_review'] = array();
 
 // Service tools (#370 M1, doc/service-tools.md): the read services of expservices the assistant may call, by domain
 // (limitation Domain: the domains of the expservices catalogue); without the limitation every opted-in service
