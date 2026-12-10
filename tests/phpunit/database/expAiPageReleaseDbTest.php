@@ -495,6 +495,17 @@ class expAiPageReleaseDbTest extends ezpDatabaseTestCase
         $this->actAs( $this->editor() );
         $this->refused( function () use ( $nodeId ) { expAiPublisher::discardPage( $nodeId ); }, 'Node %id is not a page written by', 409 );
         $this->assertSame( array( 1, 1 ), $this->visibility( array( (int)$hidden->attribute( 'id' ) ) )[(int)$hidden->attribute( 'id' )] );
+
+        // the site data row alone marks a page: with it the object counts whatever its remote id says
+        $mark = eZSiteData::createNew( expAiPageTree::PREPARED_MARK . (int)$hidden->attribute( 'id' ), 'any value' );
+        try
+        {
+            $this->assertTrue( expAiPageTree::isPreparedObject( eZContentObject::fetch( (int)$hidden->attribute( 'id' ) ) ) );
+        }
+        finally
+        {
+            $mark->remove();
+        }
     }
 
     public function testAnObjectWithALocationOutsideTheTreeIsNotLoggedAsDiscarded(): void

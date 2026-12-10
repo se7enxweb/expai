@@ -112,14 +112,10 @@ class expAiPageTree
         return $result;
     }
 
-    /** @return bool the object is a page written by this class: the remote id prefix and the site data row holding it */
+    /** @return bool the object is a page written by this class: the site data row PREPARED_MARK . object id is the only mark, the remote id does not count */
     public static function isPreparedObject( eZContentObject $object )
     {
-        $remoteID = (string) $object->attribute( 'remote_id' );
-        if ( strpos( $remoteID, self::PAGE_PREFIX ) !== 0 )
-            return false;
-        $mark = eZSiteData::fetchByName( self::PREPARED_MARK . (int) $object->attribute( 'id' ) );
-        return $mark instanceof eZSiteData && (string) $mark->attribute( 'value' ) === $remoteID;
+        return eZSiteData::fetchByName( self::PREPARED_MARK . (int) $object->attribute( 'id' ) ) instanceof eZSiteData;
     }
 
     /**
