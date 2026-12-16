@@ -63,6 +63,8 @@
 | [changelog/0.0.1.21.md](changelog/0.0.1.21.md) | What 0.0.1.21 changes: the admin stylesheets use the shared admin tokens |
 | [changelog/0.0.1.22.md](changelog/0.0.1.22.md) | What 0.0.1.22 changes: see the file |
 | [changelog/0.0.1.23.md](changelog/0.0.1.23.md) | Field provenance: the mark "AI — check" in the edit form and the admin4 full view, fill leaves fields a person wrote or checked alone, field-writing sections need edit access |
+| [changelog/0.0.1.28.md](changelog/0.0.1.28.md) | Review of machine translations: side by side, accept and reject, by a reviewer who need not be the draft's creator |
+| [changelog/0.0.1.29.md](changelog/0.0.1.29.md) | Landing pages from a prompt: layout tools, page plans, a hidden page tree, the chain landing_page, release and discard |
 | [changelog/0.0.1.2.md](changelog/0.0.1.2.md) | Every translation file validates again, so expai is translated |
 | [changelog/0.0.1.3.md](changelog/0.0.1.3.md) | Draft log entries of removed objects show as removed, without an "Object not found" error |
 | [changelog/0.0.1.1.md](changelog/0.0.1.1.md) | No "Decorative" choice for a field that requires an alt text |
