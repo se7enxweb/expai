@@ -820,7 +820,64 @@ class expAiVectorServerFunctions extends ezjscServerFunctions
             // a checkpoint before the accepted changes are written (doc/checkpoints.md)
             expAiCheckpoint::write( $thread, ezpI18n::tr( 'extension/expai/vector', 'Before writing accepted changes to drafts' ), expAiCheckpoint::KIND_APPLY );
             $result = ( new expAiChangeApplier( $thread ) )->apply( array_map( 'intval', self::postJson( 'changes' ) ) );
-            return self::changesAnswer( $thread, array( 'result' => $result ) );
+            // a written page tree with its layout draft goes through the chain of a page plan (review, SEO, translation)
+            $chains = $result['pages'] ? expAiHandOver::startChains( $thread, $result ) : array();
+            return self::changesAnswer( $thread, array( 'result' => $result, 'chains' => $chains ) );
+        } );
+    }
+
+    /* ------------------------------------------------ hand-over of a landing page */
+
+    /**
+     * The run of a page plan named by POST "run", when it belongs to the thread and the user may act on it.
+     * @return expAiChainRun
+     */
+    protected static function loadPageRun( expAiThread $thread )
+    {
+        $run = class_exists( 'expAiChainRun' ) ? expAiChainRun::fetch( (int) self::post( 'run' ) ) : null;
+        $subject = $run ? expAiChainPageSubject::of( $run ) : array();
+        if ( !$run || empty( $subject['thread_id'] ) || (int) $subject['thread_id'] !== (int) $thread->attribute( 'id' ) || !expAiChainPolicy::mayAct( $run ) )
+            throw new expAiException( 'This page does not exist or you may not decide about it.' );
+        return $run;
+    }
+
+    /** handover: the summary of the page of a run (thread, run): tree, layout previews, sources, open points, cost, actions */
+    public static function handover( $args )
+    {
+        self::guard( true );
+        self::releaseSession();
+        return self::run( function ()
+        {
+            $thread = self::loadThread();
+            return array( 'handover' => expAiHandOver::summary( self::loadPageRun( $thread ) ) );
+        } );
+    }
+
+    /**
+     * page_release / page_discard: the decision of the hand-over (thread, run). The page is shown or trashed as the
+     * current user (expAiPublisher), and the thread gets the outcome, with the reason when a review sent it back.
+     */
+    public static function page_release( $args )
+    {
+        return self::pageDecision( 'release' );
+    }
+
+    public static function page_discard( $args )
+    {
+        return self::pageDecision( 'discard' );
+    }
+
+    protected static function pageDecision( $action )
+    {
+        self::guard( true );
+        self::releaseSession();
+        return self::run( function () use ( $action )
+        {
+            // deciding changes the page and the thread: the owner only, not an approver who may read the thread
+            $thread = self::loadThread( true );
+            $run = self::loadPageRun( $thread );
+            $decision = expAiHandOver::decide( $run, $action );
+            return array( 'state' => $decision['state'], 'message' => $decision['message'], 'handover' => expAiHandOver::summary( $run ) );
         } );
     }
 

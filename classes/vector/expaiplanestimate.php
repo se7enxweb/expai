@@ -39,7 +39,7 @@ class expAiPlanEstimate
     public function rounds( $action )
     {
         $rounds = (array) $this->config->get( 'VectorSettings', 'ExpectedRounds', array() );
-        $defaults = array( 'create' => 3, 'update' => 3, 'translate' => 2 );
+        $defaults = array( 'create' => 3, 'update' => 3, 'translate' => 2, 'layout' => 3 );
         $value = isset( $rounds[$action] ) ? (int) $rounds[$action] : ( isset( $defaults[$action] ) ? $defaults[$action] : 3 );
         return max( 1, min( 20, $value ) );
     }
@@ -61,6 +61,9 @@ class expAiPlanEstimate
      */
     public function contextTokens( array $item )
     {
+        // a layout reads nothing: its text is written
+        if ( isset( $item['action'] ) && $item['action'] === expAiLayoutPlan::ACTION )
+            return 0;
         $objectID = isset( $item['target']['object_id'] ) ? (int) $item['target']['object_id'] : 0;
         if ( !$objectID && !empty( $item['target']['node_id'] ) )
         {
@@ -87,12 +90,38 @@ class expAiPlanEstimate
     public function itemTokens( array $item, $rounds, $frame, $context )
     {
         $action = isset( $item['action'] ) ? (string) $item['action'] : 'update';
+        if ( $action === expAiLayoutPlan::ACTION )
+            return $this->layoutTokens( $item, $rounds, $frame );
         $fields = isset( $item['fields'] ) ? count( (array) $item['fields'] ) : 0;
         $perField = $this->config->int( 'VectorSettings', 'OutputPerField', 250, 10 );
         $out = $action === 'create' ? $perField * max( 1, $fields ) : (int) round( 1.1 * $context ) + 100;
         $out = min( 16000, $out ) + 120 * $rounds;
         $history = $this->config->int( 'VectorSettings', 'PlanHistoryTokens', 1500, 0 );
         $in = $rounds * ( $frame + $history + $context ) + (int) ceil( ( $rounds - 1 ) * ( $context + $out ) / 2 );
+        return array( 'in' => (int) $in, 'out' => (int) $out );
+    }
+
+    /**
+     * The tokens of a layout item in all its languages: the text of the page in its main language is written once
+     * (with the structure of its blocks); every further language is a translation of the translatable parameters, which
+     * reads the main-language text and writes the same amount again.
+     * @return array in, out (tokens)
+     */
+    public function layoutTokens( array $item, $rounds, $frame )
+    {
+        $page = isset( $item['page'] ) && is_array( $item['page'] ) ? $item['page'] : array();
+        $text = (int) ceil( expAiLayoutPlan::textChars( $page, expAiLayoutPlan::translatableParameters() ) / $this->charsPerToken() );
+        $blocks = 0;
+        foreach ( isset( $page['zones'] ) && is_array( $page['zones'] ) ? $page['zones'] : array() as $list )
+            $blocks += is_array( $list ) ? count( $list ) : 0;
+        $extra = max( 0, count( isset( $item['languages'] ) ? (array) $item['languages'] : array() ) - 1 );
+        $history = $this->config->int( 'VectorSettings', 'PlanHistoryTokens', 1500, 0 );
+        $write = $text + 60 * $blocks;
+        $out = min( 32000, $write ) + 120 * $rounds;
+        $in = $rounds * ( $frame + $history ) + (int) ceil( ( $rounds - 1 ) * $out / 2 );
+        // translations: the frame once per language, the text read and written
+        $in += $extra * ( $text + 300 );
+        $out += $extra * (int) ceil( 1.1 * $text );
         return array( 'in' => (int) $in, 'out' => (int) $out );
     }
 
@@ -222,10 +251,14 @@ class expAiPlanEstimate
         {
             $action = isset( $item['action'] ) ? (string) $item['action'] : 'update';
             $languages = max( 1, count( isset( $item['languages'] ) ? (array) $item['languages'] : array() ) );
+            $listed = $languages;
+            // a layout is one item in all its languages: itemTokens() adds the translations
+            if ( $action === expAiLayoutPlan::ACTION )
+                $languages = 1;
             $context = $this->contextTokens( $item );
             $r = $this->rounds( $action );
             $sizes = array( 'low' => max( 1, $r - 1 ), 'expected' => $r, 'high' => $r + $extra );
-            $row = array( 'index' => isset( $item['index'] ) ? (int) $item['index'] : $n, 'languages' => $languages );
+            $row = array( 'index' => isset( $item['index'] ) ? (int) $item['index'] : $n, 'languages' => $listed );
             $own = $this->itemCalibration( $action, isset( $item['class'] ) ? (string) $item['class'] : '' );
             $f = (float) $own['factor'];
             if ( $own['by'] !== 'plan' )

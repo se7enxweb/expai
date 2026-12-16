@@ -115,6 +115,7 @@ CREATE TABLE IF NOT EXISTS expai_draft_log (
   prompt_summary character varying(255) DEFAULT ''::character varying NOT NULL,
   provider character varying(40) DEFAULT 'anthropic'::character varying NOT NULL,
   source character varying(20) DEFAULT ''::character varying NOT NULL,
+  sources text,
   status character varying(20) DEFAULT 'draft'::character varying NOT NULL,
   thread_id integer DEFAULT 0 NOT NULL,
   user_id integer DEFAULT 0 NOT NULL,

@@ -22,7 +22,7 @@
 class expAiPlanner
 {
     /** @var string[] */
-    public static $actions = array( 'create', 'update', 'translate' );
+    public static $actions = array( 'create', 'update', 'translate', 'layout' );
 
     /**
      * Checks the items of a proposed plan: target readable and inside the scope, the user may edit it in the languages
@@ -35,16 +35,22 @@ class expAiPlanner
     {
         $config = $config ?: expAiConfig::instance();
         $max = $config->int( 'VectorSettings', 'MaxPlanItems', 50, 1, 500 );
-        $siteLanguages = eZContentLanguage::fetchLocaleList();
+        $siteLanguages = static::siteLanguages();
         $scope = $thread->scope();
+        $raw = array_slice( array_values( $raw ), 0, $max );
+        // a plan with a page: a new object without a location goes where the thread works
+        $page = array( 'layout' => false, 'default_node' => 0 );
+        foreach ( $raw as $in )
+            if ( is_array( $in ) && isset( $in['action'] ) && $in['action'] === expAiLayoutPlan::ACTION )
+                $page = array( 'layout' => true, 'default_node' => $scope['nodes'] ? $scope['nodes'][0] : ( $scope['subtrees'] ? $scope['subtrees'][0] : 0 ) );
         $items = array();
-        foreach ( array_slice( array_values( $raw ), 0, $max ) as $n => $in )
+        foreach ( $raw as $n => $in )
         {
             $in = is_array( $in ) ? $in : array();
             $item = self::newItem( $in, $n );
-            $item['refused'] = self::check( $thread, $item, $siteLanguages, $scope );
+            $item['refused'] = static::check( $thread, $item, $siteLanguages, $scope, $items, $page );
             if ( $item['refused'] === '' || $item['target_name'] === '' )
-                $item['target_name'] = self::targetName( $item );
+                $item['target_name'] = static::targetName( $item );
             // dependencies (doc/parallel-runs.md): the numbers of earlier items this one waits for (1-based in the tool
             // input, kept as indexes); an index the item already has (a plan read back for approval) stays as it is
             $item['depends_on'] = self::dependencies( $in, $n );
@@ -57,8 +63,9 @@ class expAiPlanner
      * An item of the tool input in the stored form, not yet checked (no database is read).
      * @param array $in an item of the tool input
      * @param int $n its index
-     * @return array index, action, target (node_id, object_id, parent_node_id), target_name, class, languages, fields,
-     *               summary, refused, selected
+     * @return array index, action, target (node_id, object_id, parent_node_id), target_name, parent_item (index of the
+     *               item the object is created below, or null), page (the page plan of a layout item), class, languages,
+     *               fields, summary, refused, selected
      */
     public static function newItem( array $in, $n )
     {
@@ -67,10 +74,15 @@ class expAiPlanner
             function ( $l ) { return preg_match( '/^[a-z]{3}-[A-Z]{2}$/', $l ) === 1; } ) ) );
         $fields = array_values( array_unique( array_filter( array_map( 'strval', isset( $in['fields'] ) ? (array) $in['fields'] : array() ),
             function ( $f ) { return preg_match( '/^[A-Za-z0-9_]{1,100}$/', $f ) === 1; } ) ) );
+        // "parent": an earlier item that creates an object ("item:<n>"), or a node
+        $parent = expAiLayoutPlan::parseParent( isset( $in['parent'] ) ? $in['parent'] : null );
+        $parentItem = $parent && isset( $parent['item'] ) ? (int) $parent['item'] : null;
+        $parentNode = isset( $in['parent_node_id'] ) ? (int) $in['parent_node_id'] : ( $parent && isset( $parent['node'] ) ? (int) $parent['node'] : 0 );
         return array( 'index' => (int) $n, 'action' => $action,
                       'target' => array( 'node_id' => isset( $in['node_id'] ) ? (int) $in['node_id'] : 0, 'object_id' => isset( $in['object_id'] ) ? (int) $in['object_id'] : 0,
-                                         'parent_node_id' => isset( $in['parent_node_id'] ) ? (int) $in['parent_node_id'] : 0 ),
-                      'target_name' => '', 'class' => isset( $in['class'] ) ? mb_substr( (string) $in['class'], 0, 100, 'UTF-8' ) : '',
+                                         'parent_node_id' => $parentNode ),
+                      'target_name' => '', 'parent_item' => $parentItem, 'page' => $action === expAiLayoutPlan::ACTION ? expAiLayoutPlan::pagePlan( $in ) : null,
+                      'class' => isset( $in['class'] ) ? mb_substr( (string) $in['class'], 0, 100, 'UTF-8' ) : '',
                       'languages' => $languages, 'fields' => array_slice( $fields, 0, 30 ),
                       'summary' => expAiText::cut( expAiText::oneLine( isset( $in['summary'] ) ? (string) $in['summary'] : '' ), 500 ),
                       'refused' => '', 'selected' => true );
@@ -101,6 +113,16 @@ class expAiPlanner
      */
     public static function autoDependencies( array $items )
     {
+        // an object waits for the object it is created below, a layout for its page object and the objects it lists
+        foreach ( $items as $i => $item )
+        {
+            $needs = array_merge( isset( $item['parent_item'] ) && $item['parent_item'] !== null ? array( (int) $item['parent_item'] ) : array(),
+                                  isset( $item['page_refs'] ) ? array_map( function ( $n ) { return (int) $n - 1; }, (array) $item['page_refs'] ) : array() );
+            foreach ( $needs as $j )
+                if ( $j >= 0 && $j < $i && !in_array( $j, $item['depends_on'], true ) )
+                    $items[$i]['depends_on'][] = $j;
+            sort( $items[$i]['depends_on'] );
+        }
         foreach ( $items as $i => $item )
         {
             if ( $item['action'] !== 'translate' || empty( $item['target']['object_id'] ) )
@@ -130,7 +152,7 @@ class expAiPlanner
     }
 
     /** @return string '' or why the item cannot run (translated) */
-    protected static function check( expAiThread $thread, array &$item, array $siteLanguages, array $scope )
+    protected static function check( expAiThread $thread, array &$item, array $siteLanguages, array $scope, array $before = array(), array $page = array() )
     {
         $tr = function ( $text, $args = array() ) { return ezpI18n::tr( 'extension/expai/vector', $text, null, $args ); };
         if ( !$item['languages'] )
@@ -142,26 +164,137 @@ class expAiPlanner
             if ( !expAiChangeStager::languageInScope( $thread, $language ) )
                 return $tr( 'The language %language is not in the scope of this thread.', array( '%language' => $language ) );
         }
+        if ( $item['action'] === expAiLayoutPlan::ACTION )
+            return static::checkLayout( $thread, $item, $before );
         if ( $item['action'] === 'create' )
         {
-            $parent = eZContentObjectTreeNode::fetch( $item['target']['parent_node_id'] ?: $item['target']['node_id'] );
-            if ( !$parent instanceof eZContentObjectTreeNode || !$parent->canRead() )
-                return $tr( 'The location does not exist or you may not read it.' );
-            $item['target']['parent_node_id'] = (int) $parent->attribute( 'node_id' );
-            $item['target_name'] = (string) $parent->attribute( 'name' );
-            if ( !expAiChangeStager::nodeInScope( $thread, $parent ) )
-                return $tr( 'The location lies outside the scope of this thread.' );
-            $class = eZContentClass::fetchByIdentifier( $item['class'] );
-            if ( !$class instanceof eZContentClass )
-                return $tr( 'There is no content class "%class".', array( '%class' => $item['class'] ) );
-            if ( $scope['classes'] && !in_array( $item['class'], $scope['classes'], true ) )
-                return $tr( 'The class "%class" is not in the scope of this thread.', array( '%class' => $item['class'] ) );
-            $parentObject = $parent->object();
-            foreach ( $item['languages'] as $language )
-                if ( $parent->checkAccess( 'create', $class->attribute( 'id' ), $parentObject->attribute( 'contentclass_id' ), false, $language ) != 1 )
-                    return $tr( 'You may not create %class objects in %language here.', array( '%class' => $item['class'], '%language' => $language ) );
-            return '';
+            if ( $item['parent_item'] !== null )
+                return static::checkChild( $thread, $item, $scope, $before );
+            $parentID = $item['target']['parent_node_id'] ?: $item['target']['node_id'];
+            if ( !$parentID && !empty( $page['layout'] ) )
+            {
+                if ( empty( $page['default_node'] ) )
+                    return $tr( 'The location is not set.' );
+                $parentID = (int) $page['default_node'];
+            }
+            return static::checkCreateAt( $thread, $item, $parentID, $scope );
         }
+        return static::checkExisting( $thread, $item );
+    }
+
+    /** @return string[] the content languages of the site */
+    protected static function siteLanguages()
+    {
+        return eZContentLanguage::fetchLocaleList();
+    }
+
+    /** @return string '' or why an object cannot be created under a node (the checks of a new object with a location) */
+    protected static function checkCreateAt( expAiThread $thread, array &$item, $parentID, array $scope )
+    {
+        $tr = function ( $text, $args = array() ) { return ezpI18n::tr( 'extension/expai/vector', $text, null, $args ); };
+        $parent = eZContentObjectTreeNode::fetch( $parentID );
+        if ( !$parent instanceof eZContentObjectTreeNode || !$parent->canRead() )
+            return $tr( 'The location does not exist or you may not read it.' );
+        $item['target']['parent_node_id'] = (int) $parent->attribute( 'node_id' );
+        $item['target_name'] = (string) $parent->attribute( 'name' );
+        if ( !expAiChangeStager::nodeInScope( $thread, $parent ) )
+            return $tr( 'The location lies outside the scope of this thread.' );
+        $class = eZContentClass::fetchByIdentifier( $item['class'] );
+        if ( !$class instanceof eZContentClass )
+            return $tr( 'There is no content class "%class".', array( '%class' => $item['class'] ) );
+        if ( $scope['classes'] && !in_array( $item['class'], $scope['classes'], true ) )
+            return $tr( 'The class "%class" is not in the scope of this thread.', array( '%class' => $item['class'] ) );
+        $parentObject = $parent->object();
+        foreach ( $item['languages'] as $language )
+            if ( $parent->checkAccess( 'create', $class->attribute( 'id' ), $parentObject->attribute( 'contentclass_id' ), false, $language ) != 1 )
+                return $tr( 'You may not create %class objects in %language here.', array( '%class' => $item['class'], '%language' => $language ) );
+        return '';
+    }
+
+    /** @return string '' or why an object cannot be created below an earlier item of the plan */
+    protected static function checkChild( expAiThread $thread, array &$item, array $scope, array $before )
+    {
+        $tr = function ( $text, $args = array() ) { return ezpI18n::tr( 'extension/expai/vector', $text, null, $args ); };
+        $why = expAiLayoutPlan::parentProblem( array( 'item' => $item['parent_item'] ), (int) $item['index'], $before );
+        if ( $why === 'not_create' )
+            return $tr( 'The parent item %n must be an earlier item that creates an object.', array( '%n' => (int) $item['parent_item'] + 1 ) );
+        if ( $why === 'refused' )
+            return $tr( 'The parent item %n cannot run.', array( '%n' => (int) $item['parent_item'] + 1 ) );
+        $parent = $before[$item['parent_item']];
+        $item['target']['parent_node_id'] = (int) $parent['target']['parent_node_id'];
+        $item['target_name'] = $tr( 'below item %n', array( '%n' => (int) $item['parent_item'] + 1 ) );
+        if ( !static::classExists( $item['class'] ) )
+            return $tr( 'There is no content class "%class".', array( '%class' => $item['class'] ) );
+        if ( $scope['classes'] && !in_array( $item['class'], $scope['classes'], true ) )
+            return $tr( 'The class "%class" is not in the scope of this thread.', array( '%class' => $item['class'] ) );
+        return '';
+    }
+
+    /** @return bool the content class exists */
+    protected static function classExists( $identifier )
+    {
+        return eZContentClass::fetchByIdentifier( $identifier ) instanceof eZContentClass;
+    }
+
+    /**
+     * @return string '' or why a layout item cannot run: its parent (the page object of an earlier item, or a node
+     * the thread may work on) and the page plan, which the layouts domain checks as it would when writing it
+     */
+    protected static function checkLayout( expAiThread $thread, array &$item, array $before )
+    {
+        $tr = function ( $text, $args = array() ) { return ezpI18n::tr( 'extension/expai/vector', $text, null, $args ); };
+        if ( $item['parent_item'] !== null )
+        {
+            $why = expAiLayoutPlan::parentProblem( array( 'item' => $item['parent_item'] ), (int) $item['index'], $before );
+            if ( $why === 'not_create' )
+                return $tr( 'The parent item %n must be an earlier item that creates an object.', array( '%n' => (int) $item['parent_item'] + 1 ) );
+            if ( $why === 'refused' )
+                return $tr( 'The parent item %n cannot run.', array( '%n' => (int) $item['parent_item'] + 1 ) );
+            $item['target']['parent_node_id'] = (int) $before[$item['parent_item']]['target']['parent_node_id'];
+            $item['target_name'] = $tr( 'page of item %n', array( '%n' => (int) $item['parent_item'] + 1 ) );
+        }
+        elseif ( $item['target']['parent_node_id'] )
+        {
+            $why = static::checkNode( $thread, $item );
+            if ( $why !== '' )
+                return $why;
+        }
+        else
+            return $tr( 'The layout needs a parent: the item that creates its page object (item:<n>) or the node of the page.' );
+        if ( !is_array( $item['page'] ) )
+            return $tr( 'The page plan is missing.' );
+        $stripped = expAiLayoutPlan::withoutItemRefs( $item['page'], $refs );
+        $item['page_refs'] = $refs;
+        $bad = expAiLayoutPlan::refProblems( $refs, (int) $item['index'], $before );
+        $problems = array_map( function ( $n ) use ( $tr ) { return $tr( 'The page refers to %ref, which is not an earlier item that creates an object.', array( '%ref' => $n ) ); }, $bad );
+        foreach ( static::pageProblems( $stripped ) as $problem )
+            $problems[] = ( isset( $problem['path'] ) && $problem['path'] !== '' ? $problem['path'] . ': ' : '' ) . ( isset( $problem['message'] ) ? $problem['message'] : '' );
+        return $problems ? expAiText::cut( $tr( 'The page plan is not valid: %problems', array( '%problems' => implode( ' | ', $problems ) ) ), 1500 ) : '';
+    }
+
+    /** @return string '' or why the node a layout is attached to cannot be used (read, inside the scope); names the target */
+    protected static function checkNode( expAiThread $thread, array &$item )
+    {
+        $tr = function ( $text, $args = array() ) { return ezpI18n::tr( 'extension/expai/vector', $text, null, $args ); };
+        $node = eZContentObjectTreeNode::fetch( (int) $item['target']['parent_node_id'] );
+        if ( !$node instanceof eZContentObjectTreeNode || !$node->canRead() )
+            return $tr( 'The location does not exist or you may not read it.' );
+        if ( !expAiChangeStager::nodeInScope( $thread, $node ) )
+            return $tr( 'The location lies outside the scope of this thread.' );
+        $item['target_name'] = (string) $node->attribute( 'name' );
+        return '';
+    }
+
+    /** @return array[] the problems of a page plan (path, message) as the layouts domain reports them; none without the domain */
+    protected static function pageProblems( array $page )
+    {
+        return class_exists( 'expLayoutsPlanValidator' ) ? expLayoutsPlanValidator::checkPlan( $page, array() ) : array();
+    }
+
+    /** @return string '' or why an update or translation cannot run */
+    protected static function checkExisting( expAiThread $thread, array &$item )
+    {
+        $tr = function ( $text, $args = array() ) { return ezpI18n::tr( 'extension/expai/vector', $text, null, $args ); };
         $object = null;
         if ( $item['target']['object_id'] )
             $object = expAiObjects::fetch( $item['target']['object_id'] );
@@ -188,6 +321,9 @@ class expAiPlanner
     /** @return string */
     protected static function targetName( array $item )
     {
+        // below an object of this plan, or a layout: named by the check
+        if ( $item['action'] === expAiLayoutPlan::ACTION || ( $item['action'] === 'create' && $item['parent_item'] !== null ) )
+            return (string) $item['target_name'];
         if ( $item['action'] === 'create' )
         {
             $node = eZContentObjectTreeNode::fetch( (int) $item['target']['parent_node_id'] );
@@ -204,9 +340,7 @@ class expAiPlanner
     public static function propose( expAiThread $thread, array $input, $model = '', ?expAiConfig $config = null )
     {
         $config = $config ?: expAiConfig::instance();
-        $items = self::validateItems( $thread, isset( $input['items'] ) && is_array( $input['items'] ) ? $input['items'] : array(), $config );
-        if ( !$items )
-            throw new expAiException( 'A plan needs at least one item.' );
+        list( $items, $meta ) = static::assemble( $thread, $input, $config );
         $list = function ( $key ) use ( $input )
         {
             return array_slice( array_values( array_filter( array_map( function ( $v ) { return expAiText::cut( expAiText::oneLine( (string) $v ), 400 ); },
@@ -226,7 +360,7 @@ class expAiPlanner
             $plan = new expAiPlan( array( 'thread_id' => (int) $thread->attribute( 'id' ), 'state' => 'proposed', 'created' => $now, 'modified' => $now ) );
             $plan->setItems( $items );
             $estimate = ( new expAiPlanEstimate( $config ) )->estimate( $plan->runnableItems(), self::alias( $thread, $config ), (string) $thread->attribute( 'lane' ), $thread );
-            $estimate['meta'] = array( 'assumptions' => $list( 'assumptions' ), 'questions' => $list( 'questions' ), 'risks' => $list( 'risks' ), 'model' => (string) $model );
+            $estimate['meta'] = array( 'assumptions' => $list( 'assumptions' ), 'questions' => $list( 'questions' ), 'risks' => $list( 'risks' ), 'model' => (string) $model ) + $meta;
             $plan->setEstimate( $estimate );
             $plan->store();
             $thread->addEvent( 'plan', array( 'plan_id' => (int) $plan->attribute( 'id' ), 'items' => count( $items ),
@@ -243,6 +377,40 @@ class expAiPlanner
             throw $e;
         }
         return $plan;
+    }
+
+    /**
+     * The items and plan-level fields of a tool input, checked; nothing is stored. A plan with a page leaves out the
+     * languages the site does not have (an open point says so), and asks for the location when there is none.
+     * @return array array( items, meta ) with meta: languages, dropped_languages, sources, open_points, acceptable
+     * @throws expAiException a plan without items
+     */
+    protected static function assemble( expAiThread $thread, array $input, expAiConfig $config )
+    {
+        $tr = function ( $text, $args = array() ) { return ezpI18n::tr( 'extension/expai/vector', $text, null, $args ); };
+        $raw = isset( $input['items'] ) && is_array( $input['items'] ) ? $input['items'] : array();
+        $languages = array();
+        $dropped = array();
+        $points = array();
+        $page = false;
+        foreach ( $raw as $in )
+            if ( is_array( $in ) && isset( $in['action'] ) && $in['action'] === expAiLayoutPlan::ACTION )
+                $page = true;
+        if ( $page )
+        {
+            $applied = expAiLayoutPlan::applyLanguages( $raw, isset( $input['languages'] ) ? $input['languages'] : array(), static::siteLanguages() );
+            $raw = $applied['items'];
+            $languages = $applied['languages'];
+            $dropped = $applied['dropped'];
+            foreach ( $dropped as $language )
+                $points[] = $tr( 'The site has no content language %language; it is left out and no language is created.', array( '%language' => $language ) );
+        }
+        $items = static::validateItems( $thread, $raw, $config );
+        if ( !$items )
+            throw new expAiException( 'A plan needs at least one item.' );
+        if ( expAiLayoutPlan::itemsWithoutLocation( $items ) )
+            $points[] = $tr( 'Where does the page go? Name the node it is created under; the plan cannot be accepted until the location is set.' );
+        return array( $items, expAiLayoutPlan::meta( $input, $items, $languages, $dropped, $points ) );
     }
 
     /** @return string the model of the thread (or the user's) */
@@ -280,9 +448,16 @@ class expAiPlanner
     /** @return string the message of one approved item for the model (English, as all instructions) */
     public static function itemMessage( array $item, $n, $total )
     {
-        $target = $item['action'] === 'create'
+        if ( $item['action'] === expAiLayoutPlan::ACTION )
+            return 'Approved plan, item ' . $n . ' of ' . $total . ': the layout of the page' . ( $item['languages'] ? ', language(s) ' . implode( ', ', $item['languages'] ) : '' ) . '. '
+                 . ( $item['summary'] !== '' ? 'Instruction: ' . $item['summary'] . ' ' : '' )
+                 . 'Page plan: ' . expAiText::cut( (string) json_encode( $item['page'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ), 20000 ) . ' '
+                 . 'Do this item now and only this item: stage the layout with create_layout_draft once the objects it lists exist. Then answer in one sentence.';
+        $target = $item['action'] === 'create' && isset( $item['parent_item'] ) && $item['parent_item'] !== null
+            ? 'a new ' . ( $item['class'] !== '' ? $item['class'] : 'object' ) . ' below the object of item ' . ( (int) $item['parent_item'] + 1 )
+            : ( $item['action'] === 'create'
             ? 'a new ' . ( $item['class'] !== '' ? $item['class'] : 'object' ) . ' under node ' . (int) $item['target']['parent_node_id'] . ' ("' . $item['target_name'] . '")'
-            : 'object ' . (int) $item['target']['object_id'] . ' ("' . $item['target_name'] . '")';
+            : 'object ' . (int) $item['target']['object_id'] . ' ("' . $item['target_name'] . '")' );
         return 'Approved plan, item ' . $n . ' of ' . $total . ': ' . $item['action'] . ' ' . $target
              . ( $item['languages'] ? ', language(s) ' . implode( ', ', $item['languages'] ) : '' )
              . ( $item['fields'] ? ', fields ' . implode( ', ', $item['fields'] ) : '' ) . '. '
@@ -311,8 +486,12 @@ class expAiPlanner
             return array( 'action' => $i['action'], 'node_id' => $i['target']['node_id'], 'object_id' => $i['target']['object_id'],
                           'parent_node_id' => $i['target']['parent_node_id'], 'class' => $i['class'], 'languages' => $i['languages'],
                           'fields' => $i['fields'], 'summary' => $i['summary'],
+                          'parent' => isset( $i['parent_item'] ) && $i['parent_item'] !== null ? 'item:' . ( (int) $i['parent_item'] + 1 ) : null,
+                          'page' => isset( $i['page'] ) ? $i['page'] : null,
                           'depends_on' => isset( $i['depends_on'] ) ? $i['depends_on'] : array(), 'depends_stored' => true );
         }, $plan->items() ), $config );
+        if ( expAiLayoutPlan::itemsWithoutLocation( $items ) )
+            throw new expAiException( 'Set the location of the page before approving the plan.' );
         $old = $plan->items();
         foreach ( $items as $i => $item )
             $items[$i]['selected'] = isset( $old[$i]['selected'] ) ? (bool) $old[$i]['selected'] : true;

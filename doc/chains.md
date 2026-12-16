@@ -29,6 +29,9 @@ Chains need the job queue (extension expqueue, with a worker or its cron part) a
 - **Dashboard**: in "Start writing", next to "Write", choose "Use chain: Article", the number of items, and press
   "Start the chain". The request becomes the brief, the location of Start writing the location.
 
+The chain `landing_page` (subject: an accepted page plan) is not in that list and cannot be started by hand: the
+acceptance of a page plan in Vector starts it, see [layout-pages.md](layout-pages.md).
+
 Each item is one run with its own job group. One item opens its run page; several open the list `expai/chain`.
 The dashboard's card "Chains" lists your latest runs and how many wait for you.
 
@@ -68,6 +71,24 @@ write (Opus) -> review (Sonnet) --fail--> revise (Opus) -> review ... (at most 3
    event. With `TranslateHandler` empty the step is always skipped. Who translates is the translation service of each
    pair ([translation-providers.md](translation-providers.md)); when no service can take any of the step's languages
    (none installed, or the data policy refuses every one), the step is skipped with that reason.
+   In a chain of a page plan (`landing_page`) the step does not hand off: the objects of the plan are new and have no
+   translations to keep in step. It translates every object of the hidden tree in full, language by language, with
+   the translation service of the pair under the data policy (decided per object), and publishes each translation at
+   once as a new version while the page node stays hidden (nothing is visible before the page is released).
+   `Languages[]` is cut to the languages the plan names. An object that has the language already (a translation of
+   the plan, or one written before a hold) is not sent again. A missing service, the data policy, a limit, a veto or
+   the run budget hold the run and the thread names the reason and the languages still missing; "Continue" sends only
+   what is missing. A language the owner of the run (and the editor continuing it) may not edit an object in
+   (`content/edit` with its `Language` limitation) is neither sent nor written for that object; it is flagged, the
+   step ends failed, the run is not held.
+7. **layout_translate** (`layout_translate`, only in a chain of a page plan, shipped as the last step of `landing_page`):
+   translates the translatable fields of the plan's layout draft, language by language, with the translation service of
+   the pair under the data policy, and writes translation rows with the hash of the main text, so the layout's
+   translation status becomes complete. `Languages[]` is cut to the languages the plan names. It runs in the request of
+   the editor who continues at the checkpoint. A missing service, the data policy, a limit or the run budget hold the
+   run; what was written stays, and "Continue" translates the languages that are missing. A language the owner of the
+   run may not edit layouts in (the `Language` limitation of `explayouts/edit`; the editor continuing the run needs it
+   too) is neither sent nor written: it is marked failed and flagged, the other languages go on, the run is not held.
 
 The text between the steps lives in the run (`expai_chain_run.data`), not in content. Each step's answer, verdict,
 score, tokens and cost is a row of `expai_chain_step`, and each model call has its usage row (`expai/log`, action
@@ -118,7 +139,7 @@ MaxCostPerRun=1.00        # the run budget in the [Pricing] currency (0: none); 
 MaxItems=5                # the most items one start may ask for
 
 [ChainStep_<id>.<step>]
-Type=generate | review | transform | human | translate
+Type=generate | review | transform | human | translate | layout_translate
 Label=...                 # the name on the run page (and the step name the model is told)
 Model=anthropic.claude-opus-5-5   # a model alias of the provider registry (models.md / providers.md)
 Lane=auto                 # auto, standard, flex, batch, fast (lanes.md)

@@ -85,6 +85,40 @@ class expAiPrompts
     }
 
     /**
+     * The section on landing pages for a Vector thread: research the site first, the web only where it is offered,
+     * never copy web text or use web images, list every source, and plan before writing.
+     * @param bool $webResearch a web tool is offered to this user
+     * @return string
+     */
+    public static function landingPageSection( $webResearch )
+    {
+        $lines = array(
+            'Landing pages (layouts):',
+            '- Plan first: call propose_plan with a layout item (parent, languages, sources, open points) and write nothing before the editor accepts the plan.',
+            '- Research the site first: use search_content to find existing content on the topic and prefer it over anything else.',
+        );
+        if ( $webResearch )
+            $lines[] = '- Use the web (web_search, web_fetch) only for what the site does not cover. Never copy web text; write it in your own words. List every web page you used in the sources[] of the plan.';
+        else
+            $lines[] = '- Web research is not possible in this thread. Build the plan from the content of the site and general knowledge, and state in the plan that no web research was done.';
+        $lines[] = '- Use images only from the media library of the site (search_content with images=true, then image_node). Never use images from the web. When no suitable image exists, leave a placeholder and add an entry to open_points[].';
+        return implode( "\n", $lines );
+    }
+
+    /**
+     * The landing page section where it applies: a Vector thread that is offered the layout tools.
+     * @param array $threadOptions the thread options of the assistant
+     * @param string[] $toolNames the names of the tools offered
+     * @return string '' where it does not apply
+     */
+    public static function landingPageNote( array $threadOptions, array $toolNames )
+    {
+        if ( ( isset( $threadOptions['action'] ) ? $threadOptions['action'] : 'vector' ) !== 'vector' || !in_array( 'get_layout_options', $toolNames, true ) )
+            return '';
+        return self::landingPageSection( in_array( 'web_search', $toolNames, true ) || in_array( 'web_fetch', $toolNames, true ) );
+    }
+
+    /**
      * The system prompt of a field action in the edit form.
      * @param string|null $alias the model that answers (null: the current user's model)
      * @return string

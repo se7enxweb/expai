@@ -95,6 +95,7 @@ CREATE TABLE expai_draft_log (
   prompt_summary varchar(255) NOT NULL DEFAULT '',
   provider varchar(40) NOT NULL DEFAULT 'anthropic',
   source varchar(20) NOT NULL DEFAULT '',
+  sources longtext,
   status varchar(20) NOT NULL DEFAULT 'draft',
   thread_id INTEGER(11) NOT NULL DEFAULT '0',
   user_id INTEGER(11) NOT NULL DEFAULT '0',

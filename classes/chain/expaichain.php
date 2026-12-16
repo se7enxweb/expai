@@ -12,17 +12,25 @@
  * human checkpoint or a hand-off, read from expai.ini:
  *
  *   [ChainSettings] Chains[]=article
- *   [Chain_article] Label, Description, Class, Fields[], Steps[], MaxCostPerRun, MaxItems
+ *   [Chain_article] Label, Description, Subject, Class, Fields[], Steps[], MaxCostPerRun, MaxItems
  *   [ChainStep_article.write] Type, Label, Model, Lane, PromptTemplate | PromptText, Tools[], PassCriteria[],
  *                             Checklist[], MaxIterations, OnFail, ReviseStep, OnExhausted, Checkpoint, Next,
  *                             MaxTokens, OutputFields[], Languages[]
+ *
+ * Subject: "class" (the default) is a chain that writes one object of Class from a brief; "page_plan" is a chain whose
+ * subject is an accepted page plan: it starts from the objects the plan created (never from a brief), its review and
+ * transform steps run once per object, and it has no generate step (Class and Fields[] are not used). Only such a chain
+ * may have a layout_translate step, which translates the layout draft of the plan (Languages[] as for translate).
  *
  * A run keeps the snapshot of its definition (toArray(), with the prompt texts), so editing the settings or a prompt
  * template never changes a run that has started.
  */
 class expAiChain
 {
-    const TYPES = array( 'generate', 'review', 'transform', 'human', 'translate' );
+    const TYPES = array( 'generate', 'review', 'transform', 'human', 'translate', 'layout_translate' );
+
+    const SUBJECT_CLASS = 'class';
+    const SUBJECT_PAGE_PLAN = 'page_plan';
 
     /** @var array the normalised definition */
     protected $def;
@@ -53,7 +61,10 @@ class expAiChain
                 continue;
             try
             {
-                $out[$id] = self::load( $id, $config );
+                $chain = self::load( $id, $config );
+                // a chain of a page plan starts from an accepted plan, not from a brief
+                if ( $chain->subject() === self::SUBJECT_CLASS )
+                    $out[$id] = $chain;
             }
             catch ( expAiException $e )
             {
@@ -124,11 +135,17 @@ class expAiChain
         $order = $list( $group, 'Steps' );
         if ( !$order )
             $fail( 'Steps[] is empty' );
+        $subject = strtolower( $get( $group, 'Subject', self::SUBJECT_CLASS ) );
+        if ( !in_array( $subject, array( self::SUBJECT_CLASS, self::SUBJECT_PAGE_PLAN ), true ) )
+            $fail( 'Subject must be class or page_plan' );
         $def = array( 'id' => (string) $id, 'label' => $get( $group, 'Label', $id ), 'description' => $get( $group, 'Description' ),
                       'class' => $get( $group, 'Class', 'article' ), 'fields' => $list( $group, 'Fields' ), 'order' => $order,
                       'max_cost' => (float) $get( $group, 'MaxCostPerRun', '0' ), 'max_items' => max( 1, (int) $get( $group, 'MaxItems', '5' ) ),
                       'steps' => array() );
-        if ( !$def['fields'] )
+        // only a chain of a page plan names its subject: the definition (and hash) of a chain of a class stay as they were
+        if ( $subject !== self::SUBJECT_CLASS )
+            $def['subject'] = $subject;
+        if ( !$def['fields'] && $subject === self::SUBJECT_CLASS )
             $fail( 'Fields[] is empty (the fields the generate steps write)' );
         foreach ( $steps as $name => $values )
         {
@@ -173,6 +190,10 @@ class expAiChain
         {
             if ( $step['next'] !== '' && !isset( $def['steps'][$step['next']] ) )
                 $fail( 'step ' . $name . ': Next=' . $step['next'] . ' is not a step' );
+            if ( $step['type'] === 'layout_translate' && $subject !== self::SUBJECT_PAGE_PLAN )
+                $fail( 'step ' . $name . ': a layout_translate step needs a chain of a page plan' );
+            if ( $subject === self::SUBJECT_PAGE_PLAN && ( $step['on_fail'] === 'revise' || $type === 'generate' ) )
+                $fail( 'step ' . $name . ': a chain of a page plan has no generate step and cannot revise (OnFail=escalate or stop)' );
             if ( $step['on_fail'] === 'revise' && ( $step['criteria'] || $step['type'] === 'review' ) )
             {
                 if ( !isset( $def['steps'][$step['revise_step']] ) || $def['steps'][$step['revise_step']]['type'] !== 'generate' )
@@ -182,8 +203,10 @@ class expAiChain
         foreach ( $order as $name )
             if ( !isset( $def['steps'][$name] ) )
                 $fail( 'step ' . $name . ' of Steps[] has no group' );
-        if ( $def['steps'][$order[0]]['type'] !== 'generate' )
+        if ( $subject === self::SUBJECT_CLASS && $def['steps'][$order[0]]['type'] !== 'generate' )
             $fail( 'the first step must be a generate step' );
+        if ( $subject === self::SUBJECT_PAGE_PLAN && !in_array( $def['steps'][$order[0]]['type'], array( 'review', 'transform' ), true ) )
+            $fail( 'the first step of a chain of a page plan must be a review or transform step' );
         return new self( $def );
     }
 
@@ -222,6 +245,8 @@ class expAiChain
     public function id() { return $this->def['id']; }
     public function label() { return $this->def['label']; }
     public function description() { return $this->def['description']; }
+    /** @return string class (a brief, one object) or page_plan (the objects of an accepted page plan); snapshots from before default to class */
+    public function subject() { return isset( $this->def['subject'] ) ? $this->def['subject'] : self::SUBJECT_CLASS; }
     public function classIdentifier() { return $this->def['class']; }
     public function fields() { return $this->def['fields']; }
     public function order() { return $this->def['order']; }

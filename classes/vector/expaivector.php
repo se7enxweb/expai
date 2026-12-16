@@ -321,6 +321,11 @@ class expAiVector
                 $withheld++;
                 continue;
             }
+            if ( expAiLayoutChange::isLayout( $change ) )
+            {
+                $groups[$key] = self::layoutGroup( $change, $key );
+                continue;
+            }
             if ( !isset( $groups[$key] ) )
             {
                 $code = (string) $change->attribute( 'language_code' );
@@ -371,6 +376,33 @@ class expAiVector
             $out[] = $group;
         }
         return $out;
+    }
+
+    /**
+     * A layout change as a group of the Changes tab: kind "layout", the layout's name, the page it belongs to, and one
+     * row whose single part carries the preview (zone, block, parameter, translations). The layout is accepted or
+     * rejected as a whole; a conflict is only kept or rejected (no restage, no rebase).
+     * @return array
+     */
+    protected static function layoutGroup( expAiChange $change, $key )
+    {
+        $code = (string) $change->attribute( 'language_code' );
+        $language = $code !== '' ? eZContentLanguage::fetchByLocale( $code ) : null;
+        $node = (int) $change->attribute( 'parent_node_id' ) ? eZContentObjectTreeNode::fetch( (int) $change->attribute( 'parent_node_id' ) ) : null;
+        $row = $change->present();
+        $preview = isset( $row['hunks'][0]['layout'] ) ? $row['hunks'][0]['layout'] : array();
+        $layoutID = $row['decision'] === 'applied' ? (int) $change->attribute( 'applied_version' ) : (int) $change->attribute( 'base_version' );
+        $row['name'] = expAiLayoutChange::KIND;
+        $row['position'] = 0;
+        $row['base_changed'] = false;
+        return array( 'key' => $key, 'kind' => 'layout', 'object_id' => 0, 'new_key' => (string) $change->attribute( 'new_key' ),
+                      'is_new' => isset( $preview['action'] ) && $preview['action'] === 'create', 'layout_id' => $layoutID,
+                      'language' => $code, 'language_name' => $language ? (string) $language->attribute( 'name' ) : $code,
+                      'name' => isset( $preview['name'] ) && $preview['name'] !== '' ? (string) $preview['name'] : ( $layoutID ? '#' . $layoutID : '' ),
+                      'class_name' => isset( $preview['layout_type'] ) ? (string) $preview['layout_type'] : '',
+                      'parent_name' => $node && $node->canRead() ? (string) $node->attribute( 'name' ) : '',
+                      'url' => $layoutID ? 'explayouts/layout_preview/' . $layoutID . '/1' : '',
+                      'conflict' => $row['decision'] === 'conflict', 'fields' => array( $row ) );
     }
 
     /** @return array the drafts the thread wrote, as the panel lists them (newest first) */
@@ -479,6 +511,8 @@ class expAiVector
             $items[$i]['target_name'] = ( $objectID ?: ( $nodeID ?: $parentID ) ) ? '#' . ( $objectID ?: ( $nodeID ?: $parentID ) ) : '';
             $items[$i]['summary'] = '';
             $items[$i]['fields'] = array();
+            if ( isset( $items[$i]['page'] ) )
+                $items[$i]['page'] = array();
             $items[$i]['withheld'] = true;
         }
         return $items;

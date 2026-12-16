@@ -29,6 +29,7 @@
 | [full-view-panel.md](full-view-panel.md) | The Intelligence tab: sections, conversation, history, context window, drafts |
 | [threads.md](threads.md) | Threads: what a thread is, states and shelves, who sees one, events, retention, the migration |
 | [vector.md](vector.md) | Vector (expai/vector): scope, plan and write, review, model and lane, run/stop/queue, polling and streaming, functions |
+| [layout-pages.md](layout-pages.md) | Landing pages: a page, its content objects and its layout written hidden from a plan, the chain landing_page, languages, images, web sources, limits, the hand-over with release and discard, the review gate, rights, known limits |
 | [review.md](review.md) | Staged review in Vector: proposals instead of drafts, the Changes tab, accept/reject/edit per part and field, conflicts and rebase, apply into drafts |
 | [plan-mode.md](plan-mode.md) | Plan mode for bulk work: propose_plan, the Plan tab, the estimate and its calibration, limits and reservation, the run of an approved plan |
 | [parallel-runs.md](parallel-runs.md) | Parallel runs of an approved plan: child runs, dependencies, one field per run (held), progress and cost per item, the batch lane, workers, steering a running turn, slow models and the switch |

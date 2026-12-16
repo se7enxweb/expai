@@ -31,6 +31,7 @@ scope and whether changes are always staged.
 
 - [Vector](../vector.md)
 - [Plan mode](../plan-mode.md)
+- [How do I build a landing page with Vector?](how-do-i-build-a-landing-page.md)
 - [Threads](../threads.md)
 - [Keyboard](../keyboard.md)
 - [User manual](README.md)

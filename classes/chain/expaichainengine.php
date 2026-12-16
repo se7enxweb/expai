@@ -56,6 +56,8 @@ class expAiChainEngine
         if ( !expAiChainPolicy::mayUse( $chainID, $user ) || !expAiServerFunctions::hasPolicy( 'write' ) )
             throw new expAiException( 'You may not start the chain "%chain".', 'policy expai/chain or expai/write missing', 403, array( '%chain' => (string) $chainID ) );
         $chain = expAiChain::load( $chainID, $this->config );
+        if ( $chain->subject() !== expAiChain::SUBJECT_CLASS )
+            throw new expAiException( 'The chain "%chain" starts from an accepted page plan, not from a brief.', 'subject ' . $chain->subject(), 0, array( '%chain' => (string) $chainID ) );
         $brief = trim( (string) $brief );
         $max = $this->config->int( 'ChainSettings', 'MaxBriefLength', 4000, 100 );
         if ( $brief === '' )
@@ -77,32 +79,86 @@ class expAiChainEngine
         for ( $item = 1; $item <= $count; ++$item )
         {
             $label = expAiText::cut( $chain->label() . ': ' . expAiText::oneLine( $brief ), 140 ) . ( $count > 1 ? ' (' . $item . '/' . $count . ')' : '' );
-            $group = expQueue::createGroup( $label, 'expai.chain', array( 'budget_micros' => $chain->maxCostMicros(),
-                                                                          'user_id' => (int) $user->attribute( 'contentobject_id' ) ) );
-            // #385 an insert that failed (SQLite: "database is locked" while another process writes) leaves the object
-            // without its id; going on would queue steps into a group that does not exist and store the run as row 0
-            if ( (int) $group->attribute( 'id' ) <= 0 )
-                throw new expAiException( 'The chain could not be started. Please try again.', 'the job group of the run could not be stored' );
-            $now = time();
-            $run = new expAiChainRun( array(
-                'uuid' => self::uuid(), 'chain' => $chain->id(), 'chain_hash' => $chain->hash(), 'label' => $label,
-                'user_id' => (int) $user->attribute( 'contentobject_id' ), 'group_uuid' => (string) $group->attribute( 'uuid' ),
-                'node_id' => (int) $node->attribute( 'node_id' ), 'language' => $language, 'class_identifier' => $chain->classIdentifier(),
-                'brief' => $brief, 'item' => $item, 'item_count' => $count, 'state' => expAiChainRun::STATE_RUNNING,
-                'snapshot' => json_encode( $chain->toArray(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ),
-                'data' => json_encode( array( 'document' => new stdClass(), 'lane' => isset( $options['lane'] ) ? (string) $options['lane'] : '' ) ),
-                'created' => $now, 'modified' => $now ) );
-            $run->store();
-            if ( (int) $run->attribute( 'id' ) <= 0 )
-            {
-                if ( class_exists( 'expQueueGroup' ) && expAiConfig::extensionActive( 'expqueue' ) && method_exists( $group, 'remove' ) )
-                    $group->remove();
-                throw new expAiException( 'The chain could not be started. Please try again.', 'the run could not be stored' );
-            }
+            $run = $this->createRun( $chain, $user, $node, $label, $brief, $language, $item, $count, array( 'document' => new stdClass(),
+                       'lane' => isset( $options['lane'] ) ? (string) $options['lane'] : '' ) );
             $this->enqueueStep( $run, $chain->order()[0], 0 );
             $runs[] = expAiChainRun::fetch( (int) $run->attribute( 'id' ) );
         }
         return $runs;
+    }
+
+    /**
+     * Starts the run of a chain whose subject is an accepted page plan (Subject=page_plan): its review and SEO steps go
+     * through the objects the plan created, then it waits at the checkpoint with the layout preview of the draft.
+     * Nothing is translated before an editor continues. Called as the user who accepted the plan, after the page tree
+     * and the layout draft are written.
+     *
+     * @param string $chainID
+     * @param array $page an entry of the "pages" of expAiChangeApplier::apply()
+     * @param array $layout an entry of its "layouts"
+     * @param array $options thread_id, language (default: the language of the plan's objects), languages (those the plan names), lane, brief (a name of the page)
+     * @return expAiChainRun
+     * @throws expAiException
+     */
+    public function startForPage( $chainID, array $page, array $layout, array $options = array() )
+    {
+        if ( !expAiQueue::available() )
+            throw new expAiException( 'The job queue is not available.', 'the extension expqueue is not active or its tables are missing' );
+        if ( !$this->config->isEnabled() || !$this->config->isConfigured() )
+            throw new expAiException( 'Exponential Intelligence is not configured correctly.', 'expai is disabled or has no key' );
+        $user = eZUser::currentUser();
+        if ( !expAiChainPolicy::mayUse( $chainID, $user ) || !expAiServerFunctions::hasPolicy( 'write' ) )
+            throw new expAiException( 'You may not start the chain "%chain".', 'policy expai/chain or expai/write missing', 403, array( '%chain' => (string) $chainID ) );
+        $chain = expAiChain::load( $chainID, $this->config );
+        if ( $chain->subject() !== expAiChain::SUBJECT_PAGE_PLAN )
+            throw new expAiException( 'The chain "%chain" does not take a page plan.', 'subject ' . $chain->subject(), 0, array( '%chain' => (string) $chainID ) );
+        $language = ( new expAiContentWriter( $this->config ) )->defaultLanguage( isset( $options['language'] ) ? (string) $options['language'] : '' );
+        $subject = expAiChainPageSubject::fromResult( $page, $layout, isset( $options['thread_id'] ) ? (int) $options['thread_id'] : 0, $language,
+                                                     isset( $options['languages'] ) ? (array) $options['languages'] : array() );
+        $node = eZContentObjectTreeNode::fetch( (int) $page['page']['node_id'] );
+        if ( !$node instanceof eZContentObjectTreeNode || !$node->canRead() )
+            throw new expAiException( 'Node %id does not exist or you may not read it.', '', 0, array( '%id' => (int) $page['page']['node_id'] ) );
+        $brief = expAiText::cut( trim( isset( $options['brief'] ) ? (string) $options['brief'] : (string) $node->attribute( 'name' ) ), $this->config->int( 'ChainSettings', 'MaxBriefLength', 4000, 100 ) );
+        $label = expAiText::cut( $chain->label() . ': ' . expAiText::oneLine( $brief ), 140 );
+        $run = $this->createRun( $chain, $user, $node, $label, $brief, $language, 1, 1,
+                                 array( 'subject' => $subject, 'lane' => isset( $options['lane'] ) ? (string) $options['lane'] : '' ),
+                                 array( 'object_id' => (int) $page['page']['object_id'], 'version' => (int) $page['page']['version'], 'class_identifier' => 'page' ) );
+        $this->enqueueStep( $run, $chain->order()[0], 0 );
+        return expAiChainRun::fetch( (int) $run->attribute( 'id' ) );
+    }
+
+    /**
+     * Creates the job group and the stored run of a chain.
+     * @param array $data the run's data at the start
+     * @param array $more further fields of the run row
+     * @return expAiChainRun stored, with its id
+     * @throws expAiException
+     */
+    protected function createRun( expAiChain $chain, eZUser $user, eZContentObjectTreeNode $node, $label, $brief, $language, $item, $count, array $data, array $more = array() )
+    {
+        $group = expQueue::createGroup( $label, 'expai.chain', array( 'budget_micros' => $chain->maxCostMicros(),
+                                                                      'user_id' => (int) $user->attribute( 'contentobject_id' ) ) );
+        // #385 an insert that failed (SQLite: "database is locked" while another process writes) leaves the object
+        // without its id; going on would queue steps into a group that does not exist and store the run as row 0
+        if ( (int) $group->attribute( 'id' ) <= 0 )
+            throw new expAiException( 'The chain could not be started. Please try again.', 'the job group of the run could not be stored' );
+        $now = time();
+        $run = new expAiChainRun( $more + array(
+            'uuid' => self::uuid(), 'chain' => $chain->id(), 'chain_hash' => $chain->hash(), 'label' => $label,
+            'user_id' => (int) $user->attribute( 'contentobject_id' ), 'group_uuid' => (string) $group->attribute( 'uuid' ),
+            'node_id' => (int) $node->attribute( 'node_id' ), 'language' => $language, 'class_identifier' => $chain->classIdentifier(),
+            'brief' => $brief, 'item' => $item, 'item_count' => $count, 'state' => expAiChainRun::STATE_RUNNING,
+            'snapshot' => json_encode( $chain->toArray(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ),
+            'data' => json_encode( $data ),
+            'created' => $now, 'modified' => $now ) );
+        $run->store();
+        if ( (int) $run->attribute( 'id' ) <= 0 )
+        {
+            if ( class_exists( 'expQueueGroup' ) && expAiConfig::extensionActive( 'expqueue' ) && method_exists( $group, 'remove' ) )
+                $group->remove();
+            throw new expAiException( 'The chain could not be started. Please try again.', 'the run could not be stored' );
+        }
+        return $run;
     }
 
     // ------------------------------------------------------------------ steps
@@ -122,13 +178,27 @@ class expAiChainEngine
         $run->touch();
         if ( $step['type'] === 'human' )
             return $this->pause( $run, $step, (int) $iteration, $chain->nextAfter( $name, $after ), '' );
+        // the objects of a page plan are new and have no translations the hand-off could keep in step
+        if ( $step['type'] === 'translate' && $chain->subject() === expAiChain::SUBJECT_PAGE_PLAN )
+            return $this->treeTranslate( $run, $step, (int) $iteration, $chain->nextAfter( $name, $after ), (string) $after );
         if ( $step['type'] === 'translate' )
             return $this->handOff( $run, $step, (int) $iteration, $chain->nextAfter( $name, $after ) );
 
+        if ( $step['type'] === 'layout_translate' )
+            return $this->layoutTranslate( $run, $step, (int) $iteration, $chain->nextAfter( $name, $after ), (string) $after );
+
+        // a chain of a page plan goes through the plan's objects: one call per object, the cursor is the next one
+        $draft = null;
+        if ( $chain->subject() === expAiChain::SUBJECT_PAGE_PLAN )
+        {
+            $draft = $this->currentDraft( $run, $name );
+            if ( $draft === null )
+                return $this->advance( $run, $chain->nextAfter( $name, $after ) );
+        }
         $row = $this->stepRow( $run, $name, $iteration );
         if ( $row->attribute( 'job_uuid' ) !== '' || $row->attribute( 'state' ) !== 'queued' )
             return $row;
-        $request = $this->buildRequest( $run, $chain, $step );
+        $request = $this->buildRequest( $run, $chain, $step, $draft ? $draft[1] : null );
         $alias = $this->config->registry()->resolveAlias( $step['model'] );
         if ( $alias === '' )
             return $this->fail( $run, 'the model ' . $step['model'] . ' of the step ' . $name . ' is not in the provider registry' );
@@ -150,7 +220,7 @@ class expAiChainEngine
         }
         $data = $run->dataArray();
         $lane = !empty( $data['lane'] ) ? (string) $data['lane'] : $step['lane'];
-        $objects = array_values( array_filter( array( (int) $run->attribute( 'object_id' ), $this->nodeObjectID( $run ) ) ) );
+        $objects = array_values( array_filter( array( $draft ? (int) $draft[1]['object_id'] : (int) $run->attribute( 'object_id' ), $this->nodeObjectID( $run ) ) ) );
         try
         {
             $r = expAiQueue::request( $alias, $request, array(
@@ -158,7 +228,8 @@ class expAiChainEngine
                 'objects' => $objects, 'node_id' => (int) $run->attribute( 'node_id' ), 'user_id' => (int) $run->attribute( 'user_id' ),
                 'label' => 'Chain ' . $chain->id() . ' #' . $run->attribute( 'id' ) . ': ' . $step['label'],
                 'idempotency_key' => 'chain:' . $run->attribute( 'uuid' ) . ':' . $name . ':' . (int) $iteration,
-                'apply' => self::APPLIER, 'apply_params' => array( 'run' => (int) $run->attribute( 'id' ), 'step' => $name, 'iteration' => (int) $iteration, 'after' => (string) $after ),
+                'apply' => self::APPLIER, 'apply_params' => array( 'run' => (int) $run->attribute( 'id' ), 'step' => $name, 'iteration' => (int) $iteration, 'after' => (string) $after )
+                                          + ( $draft ? array( 'draft' => $draft[0] ) : array() ),
                 'tags' => array( 'chain:' . $chain->id() ) ) );
         }
         catch ( Exception $e )
@@ -212,9 +283,9 @@ class expAiChainEngine
      * schema of the step type.
      * @return array system, messages, max_tokens, output_schema
      */
-    public function buildRequest( expAiChainRun $run, expAiChain $chain, array $step )
+    public function buildRequest( expAiChainRun $run, expAiChain $chain, array $step, ?array $draft = null )
     {
-        $values = $this->promptValues( $run, $chain, $step );
+        $values = $this->promptValues( $run, $chain, $step, $draft );
         return array( 'system' => expAiChainPrompt::system( $step, $this->config ),
                       'messages' => array( array( 'role' => 'user', 'content' => expAiChainPrompt::render( $step['prompt_text'], $values ) ) ),
                       // the step's MaxTokens, at least expAiModelTest::REASONING_MIN_TOKENS for a reasoning model
@@ -222,11 +293,20 @@ class expAiChainEngine
                       'output_schema' => self::outputSchema( $step, $chain ) );
     }
 
-    /** @return array the placeholders of a step's prompt */
-    public function promptValues( expAiChainRun $run, expAiChain $chain, array $step )
+    /**
+     * @param array|null $draft the object of a chain of a page plan the step looks at (object_id, language ...)
+     * @return array the placeholders of a step's prompt
+     */
+    public function promptValues( expAiChainRun $run, expAiChain $chain, array $step, ?array $draft = null )
     {
         $data = $run->dataArray();
         $class = eZContentClass::fetchByIdentifier( $chain->classIdentifier() );
+        if ( $draft )
+        {
+            $object = expAiObjects::fetch( (int) $draft['object_id'] );
+            $class = $object instanceof eZContentObject ? $object->contentClass() : null;
+            $data['document'] = expAiChainPageSubject::document( $draft );
+        }
         $fields = array();
         if ( $class instanceof eZContentClass )
             foreach ( $class->fetchAttributes() as $attribute )
@@ -248,7 +328,7 @@ class expAiChainEngine
             'brief' => (string) $run->attribute( 'brief' ),
             'chain' => $chain->label(),
             'class_name' => $class instanceof eZContentClass ? (string) $class->attribute( 'name' ) : $chain->classIdentifier(),
-            'class_identifier' => $chain->classIdentifier(),
+            'class_identifier' => $class instanceof eZContentClass ? (string) $class->attribute( 'identifier' ) : $chain->classIdentifier(),
             'fields' => implode( "\n", $fields ),
             'language' => ( $language ? $language->attribute( 'name' ) . ' ' : '' ) . '(' . $run->attribute( 'language' ) . ')',
             'location' => $node ? '"' . $node->attribute( 'name' ) . '" (node ' . (int) $node->attribute( 'node_id' ) . ', ' . $node->attribute( 'path_identification_string' ) . ')' : '',
@@ -457,6 +537,8 @@ class expAiChainEngine
         $chain = $run->chain();
         $name = (string) $row->attribute( 'step' );
         $step = $chain->step( $name );
+        if ( $chain->subject() === expAiChain::SUBJECT_PAGE_PLAN )
+            return $this->recordForPage( $run, $row, $value, $params );
         $after = isset( $params['after'] ) ? (string) $params['after'] : '';
         $data = $run->dataArray();
         $document = isset( $data['document'] ) ? (array) $data['document'] : array();
@@ -543,6 +625,128 @@ class expAiChainEngine
         return $this->advance( $run, $next );
     }
 
+    /**
+     * Records the answer of a review or SEO step of a chain of a page plan for one object, and goes on with the next
+     * object of the plan, or with the step after this one when it was the last. A failed check never revises (there is
+     * no generate step): it is flagged for the checkpoint, or stops the run (OnFail=stop).
+     * @return string what happened (next, checkpoint, done, stopped)
+     */
+    protected function recordForPage( expAiChainRun $run, expAiChainStep $row, array $value, array $params )
+    {
+        $chain = $run->chain();
+        $name = (string) $row->attribute( 'step' );
+        $step = $chain->step( $name );
+        $after = isset( $params['after'] ) ? (string) $params['after'] : '';
+        $index = isset( $params['draft'] ) ? (int) $params['draft'] : 0;
+        $drafts = expAiChainPageSubject::drafts( $run );
+        $draft = isset( $drafts[$index] ) ? $drafts[$index] : array( 'object_id' => 0, 'path' => '' );
+        $result = array();
+        if ( $step['type'] === 'review' )
+        {
+            $result = self::cleanReview( $value, $step );
+            $row->setOutput( $result + array( 'object_id' => (int) $draft['object_id'] ) );
+            $row->setAttribute( 'score', $result['score'] === null ? -1 : (int) $result['score'] );
+            $row->setAttribute( 'issue_count', count( $result['issues'] ) );
+            $reviews = (array) ( $run->dataArray()['page_reviews'] ?? array() );
+            $reviews[(string) $draft['object_id']] = array( 'score' => $result['score'], 'summary' => $result['summary'] ?? '', 'issues' => count( $result['issues'] ) );
+            $run->mergeData( array( 'page_reviews' => $reviews ) );
+        }
+        else
+        {
+            $meta = isset( $value['meta'] ) && is_array( $value['meta'] ) ? $value['meta'] : array();
+            $seo = array( 'title' => expAiText::cut( expAiText::oneLine( isset( $meta['title'] ) ? (string) $meta['title'] : '' ), 200 ),
+                          'description' => expAiText::cut( expAiText::oneLine( isset( $meta['description'] ) ? (string) $meta['description'] : '' ), 400 ),
+                          'keywords' => array_slice( array_values( array_filter( array_map( function ( $k ) { return expAiText::cut( expAiText::oneLine( (string) $k ), 60 ); },
+                                                     isset( $meta['keywords'] ) && is_array( $meta['keywords'] ) ? $meta['keywords'] : array() ), 'strlen' ) ), 0, 20 ) );
+            $links = self::checkLinks( expAiChainPageSubject::document( $draft ) );
+            $result = array( 'issues' => self::cleanIssues( isset( $value['issues'] ) ? $value['issues'] : array() ), 'links' => $links );
+            $row->setOutput( array( 'object_id' => (int) $draft['object_id'], 'meta' => $seo, 'issues' => $result['issues'], 'links' => $links ) );
+            $row->setAttribute( 'issue_count', count( $result['issues'] ) + count( array_filter( $links, function ( $l ) { return empty( $l['ok'] ); } ) ) );
+            $all = (array) ( $run->dataArray()['page_seo'] ?? array() );
+            $all[(string) $draft['object_id']] = $seo;
+            $run->mergeData( array( 'page_seo' => $all ) );
+            try
+            {
+                $this->writePageMeta( $run, $draft, $seo );
+            }
+            catch ( Exception $e )
+            {
+                $this->flag( $run, 'Meta fields of object ' . (int) $draft['object_id'] . ' not written: ' . $e->getMessage() );
+            }
+        }
+        $row->setAttribute( 'state', 'done' );
+        $verdict = '';
+        $failed = array();
+        if ( $step['criteria'] )
+        {
+            $evaluation = expAiChainCriteria::evaluate( $step['criteria'], $result );
+            $verdict = $evaluation['pass'] ? 'pass' : 'fail';
+            $failed = $evaluation['failed'];
+            if ( $failed )
+                $row->setAttribute( 'note', expAiText::cut( 'object ' . (int) $draft['object_id'] . ' not met: ' . implode( '; ', $failed ), 255 ) );
+        }
+        $row->setAttribute( 'verdict', $verdict );
+        $row->store();
+        $run->touch();
+        if ( $verdict === 'fail' )
+        {
+            if ( $step['on_fail'] === 'stop' )
+            {
+                $this->fail( $run, 'the step ' . $name . ' did not pass for object ' . (int) $draft['object_id'] . ': ' . implode( '; ', $failed ) );
+                return 'stopped';
+            }
+            $this->flag( $run, $step['label'] . ' (object ' . (int) $draft['object_id'] . '): ' . implode( '; ', $failed ) );
+        }
+        // the next object of the plan, else the step after this one
+        $cursor = (array) ( $run->dataArray()['cursor'] ?? array() );
+        if ( $index + 1 < count( $drafts ) )
+        {
+            $cursor[$name] = $index + 1;
+            $run->mergeData( array( 'cursor' => $cursor ) );
+            $run->touch();
+            $this->enqueueStep( $run, $name, $this->nextIteration( $run, $name ), $after );
+            return 'next';
+        }
+        return $this->advance( $run, $chain->nextAfter( $name, $after ) );
+    }
+
+    /** @return array|null array( index, draft ): the object of the plan the step goes through next (null: none left) */
+    protected function currentDraft( expAiChainRun $run, $name )
+    {
+        $drafts = expAiChainPageSubject::drafts( $run );
+        $cursor = (array) ( $run->dataArray()['cursor'] ?? array() );
+        $index = isset( $cursor[$name] ) ? (int) $cursor[$name] : 0;
+        return isset( $drafts[$index] ) ? array( $index, $drafts[$index] ) : null;
+    }
+
+    /**
+     * The SEO step's meta title, description and keywords into the meta field of an object of the plan that has one,
+     * as a new version published while the page is hidden. An object without such a field is not touched.
+     */
+    protected function writePageMeta( expAiChainRun $run, array $draft, array $seo )
+    {
+        if ( ( $seo['title'] === '' && $seo['description'] === '' && !$seo['keywords'] ) || !class_exists( 'xrowMetaDataType' ) )
+            return;
+        $object = expAiObjects::fetch( (int) $draft['object_id'] );
+        if ( !$object instanceof eZContentObject )
+            return;
+        $has = false;
+        foreach ( $object->fetchDataMap( false, (string) $draft['language'] ) as $attribute )
+            $has = $has || $attribute->attribute( 'data_type_string' ) === 'xrowmetadata';
+        if ( !$has )
+            return;
+        if ( (int) eZUser::currentUserID() !== (int) $run->attribute( 'user_id' ) )
+        {
+            $this->flag( $run, 'Meta fields not written: they are written as the user who started the run.' );
+            return;
+        }
+        $writer = new expAiContentWriter( $this->config );
+        list( $version, $language ) = $writer->draftFor( $object, (string) $draft['language'] );
+        $this->writeMeta( $object, $version, $language, $seo );
+        ( new expAiPageTree( $writer, array( 'thread_id' => (int) ( expAiChainPageSubject::of( $run )['thread_id'] ?? 0 ), 'model' => $this->writerModel( $run ),
+                                             'prompt_summary' => (string) $run->attribute( 'label' ) ) ) )->publishVersion( $object, $version, $language );
+    }
+
     /** @return string the next step, or 'done' */
     protected function advance( expAiChainRun $run, $next )
     {
@@ -611,7 +815,29 @@ class expAiChainEngine
         $run->setAttribute( 'state', expAiChainRun::STATE_WAITING );
         $run->setAttribute( 'current_step', $step['name'] );
         $run->touch();
+        if ( $run->chain()->subject() === expAiChain::SUBJECT_PAGE_PLAN )
+            $this->announceCheckpoint( $run );
         return $run;
+    }
+
+    /**
+     * A chain of a page plan waits at its checkpoint: the layout preview of the draft is kept in the run, and the
+     * thread of the plan, if any, shows that the page needs the editor, with the link to that preview.
+     */
+    protected function announceCheckpoint( expAiChainRun $run )
+    {
+        $subject = expAiChainPageSubject::of( $run );
+        $url = isset( $subject['preview'] ) ? (string) $subject['preview'] : '';
+        $run->mergeData( array( 'checkpoint' => array( 'url' => $url, 'layout_id' => isset( $subject['layout_id'] ) ? (int) $subject['layout_id'] : 0 ) ) );
+        $run->touch();
+        $thread = !empty( $subject['thread_id'] ) ? expAiThread::fetchByID( (int) $subject['thread_id'] ) : null;
+        if ( !$thread instanceof expAiThread )
+            return;
+        $thread->addEvent( 'checkpoint', array( 'op' => 'page', 'id' => (int) $run->attribute( 'id' ), 'kind' => 'chain', 'url' => $url,
+                                                'run_id' => (int) $run->attribute( 'id' ) ) );
+        $thread->setState( 'waiting_input', array( 'run_id' => (int) $run->attribute( 'id' ) ) );
+        $thread->touch();
+        $thread->store();
     }
 
     /**
@@ -661,6 +887,383 @@ class expAiChainEngine
         return $this->advance( $run, $next );
     }
 
+    /**
+     * The translate step of a chain of a page plan: every object of the hidden tree gets a new version in each target
+     * language (the languages of the layout step: the step's, cut to the plan's, without the main language), translated
+     * in full by the translation service of the pair (its data policy decides first, per object) and published at once
+     * as the current user while the page node stays hidden. Runs in this request, language by language and object by
+     * object. A language the owner (or the editor continuing the run) may not edit an object in is neither sent nor
+     * written for it; a failed object is flagged; neither holds the run. No service, the data policy, a limit, a veto
+     * or the run budget hold the run: what was written stays, and continuing sends only the objects still missing a
+     * language.
+     *
+     * @return string the next step, 'done', 'held' or 'failed'
+     */
+    protected function treeTranslate( expAiChainRun $run, array $step, $iteration, $next, $after )
+    {
+        $name = $step['name'];
+        $row = $this->stepRow( $run, $name, $iteration );
+        $row->setAttribute( 'state', 'queued' );
+        $row->setAttribute( 'note', '' );
+        $subject = expAiChainPageSubject::of( $run );
+        $drafts = expAiChainPageSubject::drafts( $run );
+        $pageObject = expAiObjects::fetch( (int) $run->attribute( 'object_id' ) );
+        // the main language of the tree is the page's (the run's language is the site's default)
+        $mainLanguage = $pageObject instanceof eZContentObject ? (string) $pageObject->attribute( 'initial_language_code' ) : (string) $run->attribute( 'language' );
+        $languages = expAiChainLayoutTranslator::languages( $run, $step, $mainLanguage );
+        $sync = new expAiTranslationSync( $this->config );
+        $ownerID = (int) $run->attribute( 'user_id' );
+        $cap = $this->capMicros( $run, $run->chain() );
+        $log = array( 'thread_id' => isset( $subject['thread_id'] ) ? (int) $subject['thread_id'] : 0 );
+        $output = array( 'languages' => array(), 'source' => $mainLanguage );
+        $failed = array();
+        $hold = '';
+        foreach ( $languages as $language )
+        {
+            $entry = array( 'state' => '', 'written' => 0, 'objects' => array() );
+            $refused = 0;
+            $errors = array();
+            // never without the page object: the tree is the page's, and it may have been discarded
+            if ( !$pageObject instanceof eZContentObject )
+            {
+                $hold = 'the page object of the run is gone; nothing is translated without it';
+                break;
+            }
+            foreach ( $drafts as $draft )
+            {
+                $objectID = (int) $draft['object_id'];
+                eZContentObject::clearCache( array( $objectID ) );
+                $object = expAiObjects::fetch( $objectID );
+                if ( !$object instanceof eZContentObject )
+                {
+                    $entry['objects'][$objectID] = 'gone';
+                    $errors[] = 'object ' . $objectID . ' is gone';
+                    continue;
+                }
+                $done = expAiChainTreeTranslator::done( $object, $language );
+                if ( $done !== '' )
+                {
+                    $entry['objects'][$objectID] = $done;
+                    continue;
+                }
+                // decided before anything is sent: holding would not help, continuing changes no right
+                if ( !expAiChainTreeTranslator::mayEdit( $object, $language, $ownerID ) )
+                {
+                    $entry['objects'][$objectID] = 'no_right';
+                    ++$refused;
+                    continue;
+                }
+                $plan = expAiChainTreeTranslator::plan( $sync, $object, $language );
+                if ( !$plan['units'] )
+                {
+                    $entry['objects'][$objectID] = 'nothing';
+                    continue;
+                }
+                if ( $plan['provider_state'] !== 'ok' || !$plan['service'] )
+                {
+                    $hold = (string) $plan['provider_reason'];
+                    break;
+                }
+                $service = $plan['service'];
+                $request = expAiChainTreeTranslator::request( $sync, $plan, (int) $run->attribute( 'node_id' ), $ownerID );
+                $estimate = $service->estimate( $request );
+                if ( !expAiChain::budgetAllows( (int) $run->attribute( 'cost_micros' ), (int) $estimate['micros'], $cap ) )
+                {
+                    $hold = 'the run budget of ' . expAiBudget::money( $cap ) . ' does not allow ' . expAiBudget::money( (int) $estimate['micros'] ) . ' more';
+                    break;
+                }
+                try
+                {
+                    $result = $service instanceof expAiTranslationProviderLlm
+                        ? $service->translate( $request )
+                        : ( new expAiTranslationRecorder( $service, array( 'node_id' => $request->nodeID, 'action' => $request->action, 'user_id' => $request->userID ) ) )->translate( $request );
+                }
+                catch ( expAiLimitException $e )
+                {
+                    $hold = strtr( $e->getMessage(), $e->arguments() );
+                    break;
+                }
+                catch ( expAiVetoException $e )
+                {
+                    $hold = strtr( $e->getMessage(), $e->arguments() );
+                    $entry['state'] = 'vetoed';
+                    break;
+                }
+                catch ( expAiException $e )
+                {
+                    $entry['objects'][$objectID] = 'failed';
+                    $errors[] = 'object ' . $objectID . ': ' . strtr( $e->getMessage(), $e->arguments() );
+                    continue;
+                }
+                $cost = (int) $result->costMicros;
+                $row->setAttribute( 'cost_micros', (int) $row->attribute( 'cost_micros' ) + $cost );
+                $row->setAttribute( 'provider', $service->id() );
+                $row->setAttribute( 'model', $result->engine );
+                $run->setAttribute( 'cost_micros', (int) $run->attribute( 'cost_micros' ) + $cost );
+                $run->touch();
+                if ( !$result->complete() )
+                {
+                    // a partial result is never written
+                    $entry['objects'][$objectID] = 'failed';
+                    $errors[] = 'object ' . $objectID . ': the translation does not fit the markup of the text';
+                    continue;
+                }
+                try
+                {
+                    $written = expAiChainTreeTranslator::write( $sync, $object, $plan, $result, $language, $log + array(
+                        'model' => (string) $result->engine, 'provider' => $service->id(),
+                        'prompt_summary' => 'Translation ' . $plan['source'] . ' -> ' . $language . ' (chain ' . $run->chain()->id() . ' #' . (int) $run->attribute( 'id' ) . ')' ) );
+                    $entry['objects'][$objectID] = $written['status'];
+                    ++$entry['written'];
+                }
+                catch ( expAiException $e )
+                {
+                    $entry['objects'][$objectID] = 'failed';
+                    $errors[] = 'object ' . $objectID . ': ' . strtr( $e->getMessage(), $e->arguments() );
+                }
+            }
+            if ( $refused )
+                $this->flag( $run, $refused === 1
+                    ? ezpI18n::tr( 'extension/expai/chain', 'Translation of the page into %language was not written for 1 object: no edit right in this language.', null, array( '%language' => $language ) )
+                    : ezpI18n::tr( 'extension/expai/chain', 'Translation of the page into %language was not written for %count objects: no edit right in this language.', null, array( '%language' => $language, '%count' => $refused ) ) );
+            if ( $errors )
+                $this->flag( $run, ezpI18n::tr( 'extension/expai/chain', 'Translation of the page into %language: %errors', null, array( '%language' => $language, '%errors' => implode( '; ', $errors ) ) ) );
+            if ( $hold !== '' )
+                $entry['state'] = $entry['state'] !== '' ? $entry['state'] : 'held';
+            elseif ( $refused || $errors )
+                $entry['state'] = 'failed';
+            else
+                $entry['state'] = $entry['written'] ? 'written' : 'complete';
+            if ( $entry['state'] === 'failed' )
+                $failed[] = $language;
+            $output['languages'][$language] = $entry;
+            if ( $hold !== '' )
+                break;
+        }
+        $row->setOutput( $output );
+        if ( $hold !== '' )
+        {
+            $row->setAttribute( 'state', 'held' );
+            $row->setAttribute( 'note', expAiText::cut( 'held: ' . $hold, 255 ) );
+            $row->store();
+            $run->mergeData( array( 'pending' => array( 'step' => $name, 'iteration' => (int) $iteration, 'after' => (string) $after ) ) );
+            $run->setAttribute( 'state', expAiChainRun::STATE_HELD );
+            $run->setAttribute( 'last_error', expAiText::cut( $hold, 255 ) );
+            $run->touch();
+            $missing = array();
+            foreach ( $languages as $language )
+                if ( !in_array( isset( $output['languages'][$language]['state'] ) ? $output['languages'][$language]['state'] : '', array( 'written', 'complete', 'failed' ), true ) )
+                    $missing[] = $language;
+            $this->announceHold( $run, ezpI18n::tr( 'extension/expai/chain', 'The translation of the page\'s objects stopped: %reason Languages still missing: %languages. What is written so far is kept and stays hidden; resume the run to translate the rest.',
+                                                    null, array( '%reason' => self::sentence( $hold ), '%languages' => implode( ', ', $missing ) ) ) );
+            return 'held';
+        }
+        $row->setAttribute( 'state', $failed ? 'failed' : 'done' );
+        $row->setAttribute( 'note', $failed ? expAiText::cut( 'not translated (some objects): ' . implode( ', ', $failed ), 255 ) : '' );
+        $row->setAttribute( 'finished', time() );
+        $row->store();
+        $run->touch();
+        return $this->advance( $run, $next );
+    }
+
+    /**
+     * The step layout_translate: the translatable fields of the layout draft of a page plan, language by language,
+     * through the translation service of the pair (its data policy decides first). Runs in this request as the run's
+     * owner. What a language wrote stays when the run budget, a limit or the data policy stops a later one: the run is
+     * held and continues with the languages that are missing.
+     *
+     * @return string the next step, 'done' or 'held'
+     */
+    protected function layoutTranslate( expAiChainRun $run, array $step, $iteration, $next, $after )
+    {
+        $name = $step['name'];
+        $row = $this->stepRow( $run, $name, $iteration );
+        $row->setAttribute( 'state', 'queued' );
+        $row->setAttribute( 'note', '' );
+        $layoutID = (int) ( expAiChainPageSubject::of( $run )['layout_id'] ?? 0 );
+        $layout = $layoutID > 0 ? expLayoutsLayout::fetch( $layoutID ) : null;
+        if ( !$layout instanceof expLayoutsLayout )
+        {
+            $row->setAttribute( 'state', 'failed' );
+            $row->setAttribute( 'note', 'the layout draft is gone' );
+            $row->setAttribute( 'finished', time() );
+            $row->store();
+            $this->fail( $run, 'the step ' . $name . ': the layout draft of the page is gone' );
+            return 'failed';
+        }
+        $source = $layout->mainLanguageCode();
+        $languages = expAiChainLayoutTranslator::languages( $run, $step, $source );
+        $registry = new expAiTranslationProviderRegistry( $this->config );
+        $pageObject = expAiObjects::fetch( (int) $run->attribute( 'object_id' ) );
+        $cap = $this->capMicros( $run, $run->chain() );
+        $output = array( 'languages' => array(), 'source' => $source );
+        $failed = array();
+        $hold = '';
+        $owner = eZUser::fetch( (int) $run->attribute( 'user_id' ) );
+        foreach ( $languages as $language )
+        {
+            // decided before anything is sent: a language the owner (and an editor continuing the run) may not edit is
+            // not translated; holding would not help, continuing changes no right
+            if ( !$this->mayEditLayoutLanguage( $owner, $language ) )
+            {
+                $failed[] = $language;
+                $output['languages'][$language] = array( 'state' => 'failed', 'error' => 'no edit right in this language' );
+                $this->flag( $run, ezpI18n::tr( 'extension/expai/chain', 'Layout translation into %language was not written: no edit right in this language.', null, array( '%language' => $language ) ) );
+                continue;
+            }
+            $fields = expAiChainLayoutTranslator::pendingFields( $layout, $language );
+            if ( !$fields )
+            {
+                $output['languages'][$language] = array( 'state' => 'complete', 'written' => 0 );
+                continue;
+            }
+            // never without the page object: the data policy is decided on it
+            if ( !$pageObject instanceof eZContentObject )
+            {
+                $hold = 'the page object of the run is gone; nothing is translated without it';
+                $output['languages'][$language] = array( 'state' => 'held' );
+                break;
+            }
+            $tooLong = expAiChainLayoutTranslator::tooLong( $fields );
+            if ( $tooLong )
+            {
+                // a cut text would be stored with the hash of the full text and read as complete
+                $failed[] = $language;
+                $output['languages'][$language] = array( 'state' => 'failed', 'error' => expAiText::cut( 'too long: ' . implode( ', ', $tooLong ), 200 ) );
+                $this->flag( $run, ezpI18n::tr( 'extension/expai/chain', 'Layout translation into %language was not written: a field is longer than %max characters (%fields).', null,
+                                                array( '%language' => $language, '%max' => expAiChainLayoutTranslator::MAX_FIELD_LENGTH, '%fields' => implode( ', ', $tooLong ) ) ) );
+                continue;
+            }
+            $choice = $registry->forPair( $source, $language, 'field', $pageObject );
+            if ( !$choice['provider'] )
+            {
+                $hold = $choice['reason'];
+                $output['languages'][$language] = array( 'state' => $choice['state'] );
+                break;
+            }
+            $service = $choice['provider'];
+            list( $request, $map ) = expAiChainLayoutTranslator::request( $fields, $source, $language, (int) $run->attribute( 'object_id' ),
+                                                                         (int) $run->attribute( 'node_id' ), (int) $run->attribute( 'user_id' ), $registry );
+            $estimate = $service->estimate( $request );
+            if ( !expAiChain::budgetAllows( (int) $run->attribute( 'cost_micros' ), (int) $estimate['micros'], $cap ) )
+            {
+                $hold = 'the run budget of ' . expAiBudget::money( $cap ) . ' does not allow ' . expAiBudget::money( (int) $estimate['micros'] ) . ' more';
+                $output['languages'][$language] = array( 'state' => 'held' );
+                break;
+            }
+            try
+            {
+                $result = $service instanceof expAiTranslationProviderLlm
+                    ? $service->translate( $request )
+                    : ( new expAiTranslationRecorder( $service, array( 'node_id' => $request->nodeID, 'action' => $request->action, 'user_id' => $request->userID ) ) )->translate( $request );
+            }
+            catch ( expAiLimitException $e )
+            {
+                $hold = strtr( $e->getMessage(), $e->arguments() );
+                $output['languages'][$language] = array( 'state' => 'held' );
+                break;
+            }
+            catch ( expAiVetoException $e )
+            {
+                $hold = strtr( $e->getMessage(), $e->arguments() );
+                $output['languages'][$language] = array( 'state' => 'vetoed' );
+                break;
+            }
+            catch ( expAiException $e )
+            {
+                $failed[] = $language;
+                $output['languages'][$language] = array( 'state' => 'failed', 'error' => expAiText::cut( strtr( $e->getMessage(), $e->arguments() ), 200 ) );
+                $this->flag( $run, ezpI18n::tr( 'extension/expai/chain', 'Layout translation into %language: %reason', null, array( '%language' => $language, '%reason' => strtr( $e->getMessage(), $e->arguments() ) ) ) );
+                continue;
+            }
+            $cost = (int) $result->costMicros;
+            $row->setAttribute( 'cost_micros', (int) $row->attribute( 'cost_micros' ) + $cost );
+            $row->setAttribute( 'provider', $service->id() );
+            $row->setAttribute( 'model', $result->engine );
+            $run->setAttribute( 'cost_micros', (int) $run->attribute( 'cost_micros' ) + $cost );
+            if ( !$result->complete() )
+            {
+                // a partial result is never written
+                $failed[] = $language;
+                $output['languages'][$language] = array( 'state' => 'failed', 'error' => expAiText::cut( implode( '; ', $result->errors ), 200 ) );
+                $this->flag( $run, ezpI18n::tr( 'extension/expai/chain', 'Layout translation into %language does not fit the markup of the text; it was not written.', null, array( '%language' => $language ) ) );
+                continue;
+            }
+            $output['languages'][$language] = array( 'state' => 'written', 'written' => expAiChainLayoutTranslator::write( $fields, $map, $result, $language ),
+                                                     'provider' => $service->id(), 'cost_micros' => $cost );
+        }
+        foreach ( $output['languages'] as $language => $entry )
+            if ( in_array( $entry['state'], array( 'written', 'complete' ), true ) )
+                $output['languages'][$language]['status'] = expLayoutsTranslationStatus::layoutStatus( $layout, (int) $layout->attribute( 'status' ), $language )['status'];
+        $row->setOutput( $output );
+        if ( $hold !== '' )
+        {
+            $row->setAttribute( 'state', 'held' );
+            $row->setAttribute( 'note', expAiText::cut( 'held: ' . $hold, 255 ) );
+            $row->store();
+            $run->mergeData( array( 'pending' => array( 'step' => $name, 'iteration' => (int) $iteration, 'after' => (string) $after ) ) );
+            $run->setAttribute( 'state', expAiChainRun::STATE_HELD );
+            $run->setAttribute( 'last_error', expAiText::cut( $hold, 255 ) );
+            $run->touch();
+            $missing = array();
+            foreach ( $languages as $language )
+                if ( !in_array( isset( $output['languages'][$language]['state'] ) ? $output['languages'][$language]['state'] : '', array( 'written', 'complete', 'failed' ), true ) )
+                    $missing[] = $language;
+            $this->announceLayoutHold( $run, $missing, $hold );
+            return 'held';
+        }
+        $row->setAttribute( 'state', $failed ? 'failed' : 'done' );
+        $row->setAttribute( 'note', $failed ? expAiText::cut( 'not translated: ' . implode( ', ', $failed ), 255 ) : '' );
+        $row->setAttribute( 'finished', time() );
+        $row->store();
+        $run->touch();
+        return $this->advance( $run, $next );
+    }
+
+    /**
+     * Whether a layout translation into $language may be written for this run: the owner needs the layout edit right in
+     * that language, and so does the current user when another editor continues the run in this request (the same
+     * check the layout tools make when a plan is written).
+     */
+    protected function mayEditLayoutLanguage( $owner, $language )
+    {
+        if ( !$owner instanceof eZUser || !expLayoutsLanguageAccess::canEdit( 'explayouts', (string) $language, $owner ) )
+            return false;
+        if ( (int) eZUser::currentUserID() === (int) $owner->attribute( 'contentobject_id' ) )
+            return true;
+        return expLayoutsLanguageAccess::canEdit( 'explayouts', (string) $language );
+    }
+
+    /**
+     * The thread of a page plan, if any, says why the translation of the layout stopped and which languages are still
+     * missing. What was written stays; resuming the run continues with the missing languages.
+     *
+     * @param string[] $missing the languages without a translation
+     */
+    protected function announceLayoutHold( expAiChainRun $run, array $missing, $reason )
+    {
+        $this->announceHold( $run, ezpI18n::tr( 'extension/expai/chain', 'The translation of the page layout stopped: %reason Languages still missing: %languages. What is written so far is kept and stays hidden; resume the run to translate the rest.',
+                                                null, array( '%reason' => self::sentence( $reason ), '%languages' => implode( ', ', $missing ) ) ) );
+    }
+
+    /** Posts a text to the thread of a page plan, if the run has one. */
+    protected function announceHold( expAiChainRun $run, $text )
+    {
+        $subject = expAiChainPageSubject::of( $run );
+        $thread = !empty( $subject['thread_id'] ) ? expAiThread::fetchByID( (int) $subject['thread_id'] ) : null;
+        if ( !$thread instanceof expAiThread )
+            return;
+        $thread->addEvent( 'text', array( 'text' => (string) $text, 'run_id' => (int) $run->attribute( 'id' ) ), (int) $run->attribute( 'id' ) );
+        $thread->touch();
+        $thread->store();
+    }
+
+    /** @return string a reason ending with a full stop */
+    protected static function sentence( $reason )
+    {
+        return rtrim( (string) $reason ) . ( preg_match( '/[.!?]\s*$/', (string) $reason ) ? '' : '.' );
+    }
+
     /** The end of a run: the draft is written (when no checkpoint wrote it), the run is done. */
     protected function finish( expAiChainRun $run )
     {
@@ -672,6 +1275,18 @@ class expAiChainEngine
         $run->setAttribute( 'current_step', '' );
         $run->setAttribute( 'finished', time() );
         $run->touch();
+        // the end of a chain of a page plan: the thread gets the hand-over (the failure of a message never fails the run)
+        if ( $run->chain()->subject() === expAiChain::SUBJECT_PAGE_PLAN )
+        {
+            try
+            {
+                expAiHandOver::announce( $run );
+            }
+            catch ( Throwable $e )
+            {
+                eZDebug::writeError( get_class( $e ) . ': ' . $e->getMessage(), __METHOD__ );
+            }
+        }
         return $run;
     }
 
@@ -839,6 +1454,8 @@ class expAiChainEngine
     public function requestChanges( expAiChainRun $run, $note )
     {
         $this->assertWaiting( $run );
+        if ( $run->chain()->subject() === expAiChain::SUBJECT_PAGE_PLAN )
+            throw new expAiException( 'The texts of a page are changed in the editor; continue or stop the chain.', 'a chain of a page plan has no revise step' );
         $note = trim( (string) $note );
         if ( $note === '' )
             throw new expAiException( 'Say what should change.', 'empty note' );

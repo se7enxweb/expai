@@ -376,6 +376,12 @@ class expAiAssistant
                 $system .= "\n\n" . expAiThreadPrompts::readOnlyNote( $this->threadOptions );
             elseif ( $staged )
                 $system .= "\n\n" . expAiThreadPrompts::stagedNote();
+            if ( $mode !== 'none' && $this->bound )
+            {
+                $landing = expAiPrompts::landingPageNote( $this->threadOptions, array_keys( $this->tools()->tools() ) );
+                if ( $landing !== '' )
+                    $system .= "\n\n" . $landing;
+            }
             $frame = array( 'system' => $system, 'tools' => $mode === 'none' ? array() : $this->tools()->definitions( $this->writeAllowed ) );
             $conversation->setFrame( $frame['system'], $frame['tools'] );
             if ( $this->bound )

@@ -1558,6 +1558,10 @@
         <source>Model</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Web sources used</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>extension/expai/limits</name>

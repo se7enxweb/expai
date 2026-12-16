@@ -15,7 +15,8 @@
  * merged at block level (expAiDiff::apply() with the accepted hunk ids: rejected hunks keep the published text) and
  * written as the current user through expAiDiff::apply( ..., write ) into the draft this thread wrote for the object
  * before, else a new draft; a proposed new object is created as a draft under its parent first. Each draft is logged
- * in expai_draft_log with source "vector", the thread and the change.
+ * in expai_draft_log with source "vector", the thread and the change. An accepted layout change is written as a
+ * layout draft (applyLayout()).
  */
 class expAiChangeApplier
 {
@@ -30,22 +31,28 @@ class expAiChangeApplier
     /**
      * @param int[] $changeIDs only these changes (empty: every change with accepted hunks)
      * @return array drafts (list of { object_id, version, language, name, created, changes, missing, urls }), conflicts
-     *               (change ids), errors (list of { target, message }), applied (change ids)
+     *               (change ids), errors (list of { target, message }), applied (change ids), layouts (list of
+     *               { action, layout_id, preview, change, ... } of the layout drafts written), pages (the page trees
+     *               written for layout changes: expAiPageTree::write() with change)
      */
     public function apply( array $changeIDs = array() )
     {
         $threadID = (int) $this->thread->attribute( 'id' );
         $only = array_flip( array_map( 'intval', $changeIDs ) );
         $groups = array();
+        $layouts = array();
         foreach ( expAiChange::fetchForThread( $threadID, array( 'accepted', 'partial' ) ) as $change )
         {
             if ( $only && !isset( $only[(int) $change->attribute( 'id' )] ) )
                 continue;
             if ( !$change->acceptedHunkIDs() )
                 continue;
-            $groups[$change->targetKey()][] = $change;
+            if ( expAiLayoutChange::isLayout( $change ) )
+                $layouts[] = $change;
+            else
+                $groups[$change->targetKey()][] = $change;
         }
-        $out = array( 'drafts' => array(), 'conflicts' => array(), 'errors' => array(), 'applied' => array() );
+        $out = array( 'drafts' => array(), 'conflicts' => array(), 'errors' => array(), 'applied' => array(), 'layouts' => array(), 'pages' => array() );
         foreach ( $groups as $key => $changes )
         {
             try
@@ -59,6 +66,17 @@ class expAiChangeApplier
                 $out['errors'][] = array( 'target' => $key, 'message' => $e->translatedMessage() );
             }
         }
+        foreach ( $layouts as $change )
+        {
+            try
+            {
+                $this->applyLayout( $change, $out );
+            }
+            catch ( expAiException $e )
+            {
+                $out['errors'][] = array( 'target' => $change->targetKey(), 'message' => $e->translatedMessage() );
+            }
+        }
         if ( $out['applied'] || $out['conflicts'] )
         {
             $this->thread->addEvent( 'status', array( 'applied' => count( $out['applied'] ), 'conflicts' => count( $out['conflicts'] ) ) );
@@ -70,6 +88,78 @@ class expAiChangeApplier
             $this->thread->store();
         }
         return $out;
+    }
+
+    /**
+     * An accepted layout change: the whole layout written in one call of the layout services as the current user,
+     * whose rights are checked now (expAiLayoutTool::applyStaged()); a layout draft that changed since the proposal is
+     * a conflict and is not written. Never published.
+     */
+    protected function applyLayout( expAiChange $change, array &$out )
+    {
+        $payload = expAiLayoutChange::payload( $change );
+        if ( $payload['action'] === 'create' && !empty( $payload['tree'] ) )
+        {
+            $page = $this->writePageTree( $change, $payload['tree'], $out, $this->planSources( $payload ) );
+            // a page that waits for approval: nothing below it and no layout yet; the change stays accepted
+            if ( $page['state'] !== 'written' )
+                return;
+            $payload['refs'] = $page['refs'] + $payload['refs'];
+            $payload['node_id'] = (int) $page['page']['node_id'];
+        }
+        $context = new expAiToolContext( expAiConfig::instance(), (int) $change->attribute( 'parent_node_id' ) );
+        $result = $this->layoutTool( $payload['action'] )->applyStaged( $change, $context, $payload );
+        if ( !empty( $result['conflict'] ) )
+        {
+            $change->setAttribute( 'decision', 'conflict' );
+            $change->setAttribute( 'modified', time() );
+            $change->store();
+            $out['conflicts'][] = (int) $change->attribute( 'id' );
+            return;
+        }
+        $this->markApplied( array( $change ), (int) $result['layout_id'], $out );
+        // no event of its own: the "status" event of apply() counts it with the other applied changes
+        $out['layouts'][] = $result + array( 'change' => (int) $change->attribute( 'id' ) );
+    }
+
+    /**
+     * @return array[] the web pages noted on the drafts of the page tree: those of the change, else those of the approved
+     *                 plan of the thread (url, title, used_for)
+     */
+    protected function planSources( array $payload )
+    {
+        if ( !empty( $payload['sources'] ) )
+            return expAiLayoutPlan::sources( $payload['sources'] );
+        $plan = expAiChangeStager::approvedPlan( $this->thread );
+        $estimate = $plan ? $plan->estimate() : array();
+        return expAiLayoutPlan::sources( isset( $estimate['meta']['sources'] ) ? $estimate['meta']['sources'] : array() );
+    }
+
+    /**
+     * The page tree of an accepted layout change, written hidden as the current user before the layout; its key is
+     * the change's, so applying the change again continues the same tree.
+     * @return array expAiPageTree::write()
+     */
+    protected function writePageTree( expAiChange $change, array $tree, array &$out, array $sources = array() )
+    {
+        $tree['key'] = (string) $change->attribute( 'new_key' );
+        $writer = new expAiPageTree( null, array( 'thread_id' => (int) $this->thread->attribute( 'id' ), 'change_id' => (int) $change->attribute( 'id' ),
+                                                  'model' => (string) $this->thread->attribute( 'model_alias' ),
+                                                  'provider' => (string) $this->thread->attribute( 'provider' ),
+                                                  'prompt_summary' => (string) $this->thread->attribute( 'title' ), 'sources' => $sources ) );
+        $page = $writer->write( $tree );
+        $out['pages'][] = $page + array( 'change' => (int) $change->attribute( 'id' ) );
+        foreach ( $page['objects'] as $row )
+            if ( $row['status'] === 'published' && $row['version'] )
+                $this->thread->addEvent( 'draft', array( 'object_id' => $row['object_id'], 'version' => $row['version'], 'action' => 'create', 'hidden' => true,
+                                                         'changes' => array( (int) $change->attribute( 'id' ) ) ) );
+        return $page;
+    }
+
+    /** @return expAiLayoutTool the layout tool that writes an accepted layout change */
+    protected function layoutTool( $action )
+    {
+        return $action === 'create' ? new expAiToolCreateLayoutDraft( 'create_layout_draft' ) : new expAiToolUpdateLayoutDraft( 'update_layout_draft' );
     }
 
     /** @return array the options of expAiDiff::apply() for a draft of this thread */

@@ -5,6 +5,42 @@
 <context>
     <name>extension/expai/chain</name>
     <message>
+        <source>The translation of the page's objects stopped: %reason Languages still missing: %languages. What is written so far is kept and stays hidden; resume the run to translate the rest.</source>
+        <translation>Die Übersetzung der Objekte der Seite wurde angehalten: %reason Es fehlen noch die Sprachen: %languages. Was bisher geschrieben ist, bleibt erhalten und bleibt verborgen; setzen Sie den Lauf fort, um den Rest zu übersetzen.</translation>
+    </message>
+    <message>
+        <source>Translation of the page into %language was not written for 1 object: no edit right in this language.</source>
+        <translation>Die Übersetzung der Seite nach %language wurde für 1 Objekt nicht geschrieben: kein Bearbeitungsrecht in dieser Sprache.</translation>
+    </message>
+    <message>
+        <source>Translation of the page into %language was not written for %count objects: no edit right in this language.</source>
+        <translation>Die Übersetzung der Seite nach %language wurde für %count Objekte nicht geschrieben: kein Bearbeitungsrecht in dieser Sprache.</translation>
+    </message>
+    <message>
+        <source>Translation of the page into %language: %errors</source>
+        <translation>Übersetzung der Seite nach %language: %errors</translation>
+    </message>
+    <message>
+        <source>Layout translation into %language was not written: no edit right in this language.</source>
+        <translation>Die Layout-Übersetzung nach %language wurde nicht geschrieben: kein Bearbeitungsrecht in dieser Sprache.</translation>
+    </message>
+    <message>
+        <source>Layout translation into %language was not written: a field is longer than %max characters (%fields).</source>
+        <translation>Die Layout-Übersetzung nach %language wurde nicht geschrieben: ein Feld ist länger als %max Zeichen (%fields).</translation>
+    </message>
+    <message>
+        <source>Layout translation into %language: %reason</source>
+        <translation>Layout-Übersetzung nach %language: %reason</translation>
+    </message>
+    <message>
+        <source>Layout translation into %language does not fit the markup of the text; it was not written.</source>
+        <translation>Die Layout-Übersetzung nach %language passt nicht zur Auszeichnung des Textes und wurde nicht geschrieben.</translation>
+    </message>
+    <message>
+        <source>The translation of the page layout stopped: %reason Languages still missing: %languages. What is written so far is kept and stays hidden; resume the run to translate the rest.</source>
+        <translation>Die Übersetzung des Seitenlayouts wurde angehalten: %reason Es fehlen noch die Sprachen: %languages. Was bisher geschrieben ist, bleibt erhalten und bleibt verborgen; setzen Sie den Lauf fort, um den Rest zu übersetzen.</translation>
+    </message>
+    <message>
         <source>Chains</source>
         <translation>Ketten</translation>
     </message>
@@ -280,6 +316,50 @@
         <source>No runs yet.</source>
         <translation>Noch keine Läufe.</translation>
     </message>
+    <message>
+        <source>Release page</source>
+        <translation>Seite freigeben</translation>
+    </message>
+    <message>
+        <source>Discard page</source>
+        <translation>Seite verwerfen</translation>
+    </message>
+    <message>
+        <source>The page is ready: it is written, checked and hidden. Look at the tree and the layout previews, then release or discard the page.</source>
+        <translation>Die Seite ist fertig: sie ist geschrieben, geprüft und versteckt. Sehen Sie sich den Baum und die Layout-Vorschauen an und geben Sie die Seite dann frei oder verwerfen Sie sie.</translation>
+    </message>
+    <message>
+        <source>The release was sent back by the review: %reason The page stays hidden.</source>
+        <translation>Die Freigabe wurde von der Prüfung zurückgegeben: %reason Die Seite bleibt versteckt.</translation>
+    </message>
+    <message>
+        <source>The release was sent back by the review. The page stays hidden.</source>
+        <translation>Die Freigabe wurde von der Prüfung zurückgegeben. Die Seite bleibt versteckt.</translation>
+    </message>
+    <message>
+        <source>The release waits for the review. The page stays hidden until it is accepted.</source>
+        <translation>Die Freigabe wartet auf die Prüfung. Die Seite bleibt versteckt, bis sie angenommen ist.</translation>
+    </message>
+    <message>
+        <source>The page is shown, but a page above it is still hidden.</source>
+        <translation>Die Seite ist freigegeben, aber eine Seite darüber ist noch versteckt.</translation>
+    </message>
+    <message>
+        <source>The page is released.</source>
+        <translation>Die Seite ist freigegeben.</translation>
+    </message>
+    <message>
+        <source>The page is discarded: the tree is in the trash.</source>
+        <translation>Die Seite ist verworfen: der Baum liegt im Papierkorb.</translation>
+    </message>
+    <message>
+        <source>Its layout draft could not be removed.</source>
+        <translation>Ihr Layout-Entwurf konnte nicht entfernt werden.</translation>
+    </message>
+    <message>
+        <source>The chain for this page could not be started.</source>
+        <translation>Die Kette für diese Seite konnte nicht gestartet werden.</translation>
+    </message>
 </context>
 <context>
     <name>extension/expai/error</name>
@@ -294,6 +374,26 @@
     <message>
         <source>You may not start the chain "%chain".</source>
         <translation>Sie dürfen die Kette „%chain“ nicht starten.</translation>
+    </message>
+    <message>
+        <source>The chain "%chain" starts from an accepted page plan, not from a brief.</source>
+        <translation>Die Kette „%chain“ startet von einem genehmigten Seitenplan, nicht von einem Auftrag.</translation>
+    </message>
+    <message>
+        <source>The chain "%chain" does not take a page plan.</source>
+        <translation>Die Kette „%chain“ nimmt keinen Seitenplan an.</translation>
+    </message>
+    <message>
+        <source>The page is not written yet: every object must be published (hidden) before the chain starts.</source>
+        <translation>Die Seite ist noch nicht geschrieben: Jedes Objekt muss (verborgen) veröffentlicht sein, bevor die Kette startet.</translation>
+    </message>
+    <message>
+        <source>The page has no layout draft yet.</source>
+        <translation>Die Seite hat noch keinen Layout-Entwurf.</translation>
+    </message>
+    <message>
+        <source>The texts of a page are changed in the editor; continue or stop the chain.</source>
+        <translation>Die Texte einer Seite werden im Editor geändert; setzen Sie die Kette fort oder stoppen Sie sie.</translation>
     </message>
     <message>
         <source>Write a brief: what should the chain write?</source>
@@ -398,6 +498,10 @@
     <message>
         <source>The answer stream ended early.</source>
         <translation>Die Antwort brach vorzeitig ab.</translation>
+    </message>
+    <message>
+        <source>This page does not exist or you may not decide about it.</source>
+        <translation>Diese Seite gibt es nicht, oder Sie dürfen nicht darüber entscheiden.</translation>
     </message>
 </context>
 <!-- expai chains: end -->
@@ -1545,6 +1649,10 @@
     <message>
         <source>Model</source>
         <translation>Modell</translation>
+    </message>
+    <message>
+        <source>Web sources used</source>
+        <translation>Verwendete Webquellen</translation>
     </message>
 </context>
 <context>
@@ -4941,6 +5049,10 @@
         <translation>Dieser Plan kann nicht mehr freigegeben werden.</translation>
     </message>
     <message>
+        <source>Set the location of the page before approving the plan.</source>
+        <translation>Legen Sie den Ort der Seite fest, bevor Sie den Plan genehmigen.</translation>
+    </message>
+    <message>
         <source>Choose at least one item that can run.</source>
         <translation>Wählen Sie mindestens einen ausführbaren Schritt.</translation>
     </message>
@@ -4989,6 +5101,14 @@
     <message>
         <source>Proposed the new object "%name" for review</source>
         <translation>Das neue Objekt „%name“ zur Prüfung vorgeschlagen</translation>
+    </message>
+    <message>
+        <source>Proposed the layout "%name" for review</source>
+        <translation>Das Layout „%name“ zur Prüfung vorgeschlagen</translation>
+    </message>
+    <message>
+        <source>Proposed changes to the layout draft %id for review</source>
+        <translation>Änderungen am Layout-Entwurf %id zur Prüfung vorgeschlagen</translation>
     </message>
     <message>
         <source>Proposed changes to "%name" for review</source>
@@ -5128,6 +5248,54 @@
     <message>
         <source>Rich text is shown as text; links and formatting are kept.</source>
         <translation>Formatierter Text wird als Text gezeigt; Links und Formatierung bleiben erhalten.</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>Layout</translation>
+    </message>
+    <message>
+        <source>The whole layout: accepted or rejected as one</source>
+        <translation>Das ganze Layout: wird als Ganzes angenommen oder abgelehnt</translation>
+    </message>
+    <message>
+        <source>Zone %zone</source>
+        <translation>Zone %zone</translation>
+    </message>
+    <message>
+        <source>new block</source>
+        <translation>neuer Block</translation>
+    </message>
+    <message>
+        <source>changed block</source>
+        <translation>geänderter Block</translation>
+    </message>
+    <message>
+        <source>Position</source>
+        <translation>Position</translation>
+    </message>
+    <message>
+        <source>Items</source>
+        <translation>Einträge</translation>
+    </message>
+    <message>
+        <source>(not set)</source>
+        <translation>(nicht gesetzt)</translation>
+    </message>
+    <message>
+        <source>on %name</source>
+        <translation>auf %name</translation>
+    </message>
+    <message>
+        <source>Written to layout draft %version</source>
+        <translation>In Layout-Entwurf %version geschrieben</translation>
+    </message>
+    <message>
+        <source>%count layout draft(s) written, not published.</source>
+        <translation>%count Layout-Entwurf/-Entwürfe geschrieben, nicht veröffentlicht.</translation>
+    </message>
+    <message>
+        <source>A layout draft was written but not attached to its page: %error</source>
+        <translation>Ein Layout-Entwurf wurde geschrieben, aber nicht an seine Seite gehängt: %error</translation>
     </message>
     <message>
         <source>Plan · %count item(s)</source>
@@ -5312,6 +5480,70 @@
     <message>
         <source>This plan needs about %needed; the site budget has %left left this month.</source>
         <translation>Dieser Plan braucht etwa %needed; das Budget der Website hat diesen Monat noch %left.</translation>
+    </message>
+    <message>
+        <source>The location is not set.</source>
+        <translation>Der Ort ist nicht festgelegt.</translation>
+    </message>
+    <message>
+        <source>The parent item %n must be an earlier item that creates an object.</source>
+        <translation>Das übergeordnete Element %n muss ein früheres Element sein, das ein Objekt anlegt.</translation>
+    </message>
+    <message>
+        <source>The parent item %n cannot run.</source>
+        <translation>Das übergeordnete Element %n kann nicht ausgeführt werden.</translation>
+    </message>
+    <message>
+        <source>below item %n</source>
+        <translation>unter Element %n</translation>
+    </message>
+    <message>
+        <source>page of item %n</source>
+        <translation>Seite von Element %n</translation>
+    </message>
+    <message>
+        <source>The layout needs a parent: the item that creates its page object (item:&lt;n&gt;) or the node of the page.</source>
+        <translation>Das Layout braucht ein übergeordnetes Element: das Element, das sein Seitenobjekt anlegt (item:&lt;n&gt;), oder den Knoten der Seite.</translation>
+    </message>
+    <message>
+        <source>The page plan is missing.</source>
+        <translation>Der Seitenplan fehlt.</translation>
+    </message>
+    <message>
+        <source>The page refers to %ref, which is not an earlier item that creates an object.</source>
+        <translation>Die Seite verweist auf %ref, das kein früheres Element ist, das ein Objekt anlegt.</translation>
+    </message>
+    <message>
+        <source>The page plan is not valid: %problems</source>
+        <translation>Der Seitenplan ist ungültig: %problems</translation>
+    </message>
+    <message>
+        <source>The site has no content language %language; it is left out and no language is created.</source>
+        <translation>Die Site hat die Inhaltssprache %language nicht; sie wird ausgelassen und keine Sprache angelegt.</translation>
+    </message>
+    <message>
+        <source>Where does the page go? Name the node it is created under; the plan cannot be accepted until the location is set.</source>
+        <translation>Wohin kommt die Seite? Nennen Sie den Knoten, unter dem sie angelegt wird; der Plan kann erst angenommen werden, wenn der Ort feststeht.</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>Layout</translation>
+    </message>
+    <message>
+        <source>Open points</source>
+        <translation>Offene Punkte</translation>
+    </message>
+    <message>
+        <source>Sources</source>
+        <translation>Quellen</translation>
+    </message>
+    <message>
+        <source>Left out (the site does not have them)</source>
+        <translation>Ausgelassen (die Site hat sie nicht)</translation>
+    </message>
+    <message>
+        <source>The plan cannot be accepted yet: set the location of the page.</source>
+        <translation>Der Plan kann noch nicht angenommen werden: Legen Sie den Ort der Seite fest.</translation>
     </message>
     <message>
         <source>No language given.</source>

@@ -379,7 +379,8 @@ class expAiServerFunctions extends ezjscServerFunctions
                              'texts' => array( 'short' => ezpI18n::tr( 'extension/expai/label', 'Exponential Intelligence' ),
                                                'full' => ezpI18n::tr( 'extension/expai/label', 'Exponential Intelligence' ),
                                                'written' => ezpI18n::tr( 'extension/expai/label', 'This version was written with Exponential Intelligence.' ),
-                                               'model' => ezpI18n::tr( 'extension/expai/label', 'Model' ) ) );
+                                               'model' => ezpI18n::tr( 'extension/expai/label', 'Model' ),
+                                               'sources' => ezpI18n::tr( 'extension/expai/label', 'Web sources used' ) ) );
             if ( !$config->flag( 'LabelSettings', 'Enabled', true ) || !eZUser::currentUser()->isRegistered() )
                 return $result;
             $pairs = array();
@@ -411,8 +412,12 @@ class expAiServerFunctions extends ezjscServerFunctions
                                                         || in_array( $key, $result['collab'], true ) );
                 }
                 if ( $readable[$objectID] )
+                {
                     $result['labels'][$key] = array( 'model' => (string) $log->attribute( 'model' ), 'action' => (string) $log->attribute( 'action' ),
                                                      'created' => (int) $log->attribute( 'created' ) );
+                    if ( $sources = $log->sourceList() )
+                        $result['labels'][$key]['sources'] = $sources;
+                }
             }
             return $result;
         } );

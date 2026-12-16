@@ -134,6 +134,9 @@ class expAiChangeStager
         $languages = array( (string) $language => true );
         foreach ( expAiChange::fetchForThread( (int) $this->thread->attribute( 'id' ), array( 'pending', 'accepted', 'partial', 'conflict', 'applied' ) ) as $change )
         {
+            // a layout belongs to its page: it is not an object of its own
+            if ( expAiLayoutChange::isLayout( $change ) )
+                continue;
             $objects[$change->isNew() ? 'n' . $change->attribute( 'new_key' ) : 'o' . (int) $change->attribute( 'contentobject_id' )] = true;
             $languages[(string) $change->attribute( 'language_code' )] = true;
         }
@@ -308,6 +311,103 @@ class expAiChangeStager
         $result = $this->stageFields( $class, $fields, $language, $parentObject, 0, $newKey, (int) $parent->attribute( 'node_id' ), array(), 0, false );
         return $result + array( 'new_key' => $newKey, 'language' => $language, 'parent_node_id' => (int) $parent->attribute( 'node_id' ),
                                 'class_identifier' => (string) $class->attribute( 'identifier' ) );
+    }
+
+    /**
+     * create_layout_draft and update_layout_draft in staged review: one change for the whole layout (expAiLayoutChange).
+     * The tool has checked the plan or patch, the layout rights and the page; here the thread's scope (the page, the
+     * languages) and its limit of open changes. Nothing is written into the layouts. A second proposal for the same
+     * layout (the key of the open proposal, or the same layout draft) replaces the open one; an unchanged proposal
+     * keeps the editor's decision.
+     * @param array $payload expAiLayoutChange::createPayload() or updatePayload()
+     * @param array $preview expAiLayoutChange::createPreview() or updatePreview()
+     * @param string $language the main language of the layout
+     * @param int $nodeID the page (0: none)
+     * @param int $layoutID the layout draft a patch changes (0: a new layout)
+     * @param string $baseValue expAiLayoutChange::baseValue() of a patch ('' for a new layout)
+     * @param string $key the layout_key of an earlier proposal of a new layout, or expAiLayoutChange::updateKey()
+     * @return array the tool result: status, change_ids, layout_key, language, blocks
+     * @throws expAiException
+     */
+    public function stageLayout( array $payload, array $preview, $language, $nodeID, $layoutID, $baseValue, $key = '' )
+    {
+        if ( (int) $nodeID > 0 )
+        {
+            $node = eZContentObjectTreeNode::fetch( (int) $nodeID );
+            if ( !$node instanceof eZContentObjectTreeNode || !self::nodeInScope( $this->thread, $node ) )
+                throw new expAiException( 'Node %id lies outside the scope of this thread.', '', 0, array( '%id' => (int) $nodeID ) );
+        }
+        foreach ( expAiLayoutChange::languages( $payload, $language ) as $code )
+            if ( !self::languageInScope( $this->thread, $code ) )
+                throw new expAiException( 'The language %language is not in the scope of this thread.', '', 0, array( '%language' => $code ) );
+        $threadID = (int) $this->thread->attribute( 'id' );
+        $max = $this->context->config->int( 'VectorSettings', 'MaxStagedChanges', 500, 1 );
+        if ( count( expAiChange::fetchForThread( $threadID, expAiChange::$open, $max + 1 ) ) >= $max )
+            throw new expAiException( 'This thread has %max staged changes waiting. Ask the editor to review them first.', '', 0, array( '%max' => $max ) );
+        if ( (int) $layoutID > 0 )
+            $key = expAiLayoutChange::updateKey( $layoutID );
+        elseif ( !expAiLayoutChange::isCreateKey( $key ) || !self::openLayoutChange( $threadID, $key ) )
+            $key = bin2hex( random_bytes( 8 ) );
+        $existing = self::openLayoutChange( $threadID, $key );
+        $proposed = expAiLayoutChange::encode( $payload );
+        $runID = $this->context->conversation ? (int) $this->context->conversation->attribute( 'run_id' ) : 0;
+        $now = time();
+        $db = eZDB::instance();
+        $db->begin();
+        try
+        {
+            $change = $existing ?: new expAiChange( array( 'thread_id' => $threadID, 'contentobject_id' => 0, 'new_key' => (string) $key,
+                                                           'attribute_identifier' => expAiLayoutChange::KIND, 'created' => $now ) );
+            $change->setAttribute( 'run_id', $runID );
+            $change->setAttribute( 'datatype', expAiLayoutChange::KIND );
+            $change->setAttribute( 'parent_node_id', (int) $nodeID );
+            $change->setAttribute( 'class_identifier', '' );
+            $change->setAttribute( 'language_code', (string) $language );
+            $change->setAttribute( 'base_version', (int) $layoutID );
+            $change->setAttribute( 'base_hash', (int) $layoutID > 0 ? expAiChange::hash( $baseValue ) : '' );
+            $change->setAttribute( 'proposed', $proposed );
+            $change->setHunks( expAiLayoutChange::hunks( $preview, $proposed, $existing ? $existing->hunks() : array() ) );
+            // a proposal staged again after a conflict is reviewed again
+            $change->setAttribute( 'decision', 'pending' );
+            $change->setAttribute( 'decision', $change->deriveDecision() );
+            $change->setAttribute( 'modified', $now );
+            $change->store();
+            $this->thread->addEvent( 'change', array( 'object_id' => 0, 'new_key' => (string) $key, 'language' => (string) $language,
+                                                      'fields' => array( expAiLayoutChange::KIND ), 'changes' => array( (int) $change->attribute( 'id' ) ) ), $runID );
+            $this->thread->storeActivity();
+            $db->commit();
+        }
+        catch ( Throwable $e )
+        {
+            if ( $db->transactionCounter() > 0 )
+                $db->rollback();
+            throw $e;
+        }
+        return array( 'status' => 'staged for the editor\'s review (nothing is written until the editor accepts it; accepting writes a layout draft, never a published layout)',
+                      'change_ids' => array( (int) $change->attribute( 'id' ) ), 'layout_key' => (string) $key, 'language' => (string) $language,
+                      'blocks' => expAiLayoutChange::blockCount( $preview ) );
+    }
+
+    /** @return expAiChange|null the open layout change of a thread with the key */
+    public static function openLayoutChange( $threadID, $key )
+    {
+        $list = eZPersistentObject::fetchObjectList( expAiChange::definition(), null,
+            array( 'thread_id' => (int) $threadID, 'contentobject_id' => 0, 'new_key' => (string) $key, 'datatype' => expAiLayoutChange::KIND,
+                   'decision' => array( expAiChange::$open ) ), array( 'id' => 'desc' ), array( 'offset' => 0, 'length' => 1 ) );
+        return $list ? $list[0] : null;
+    }
+
+    /** @return int[] the layout drafts the accepted layout changes of this thread wrote */
+    public function appliedLayoutIDs()
+    {
+        $ids = array();
+        $changes = eZPersistentObject::fetchObjectList( expAiChange::definition(), null,
+            array( 'thread_id' => (int) $this->thread->attribute( 'id' ), 'datatype' => expAiLayoutChange::KIND, 'decision' => 'applied' ),
+            array( 'id' => 'asc' ), array( 'offset' => 0, 'length' => 200 ) );
+        foreach ( (array) $changes as $change )
+            if ( (int) $change->attribute( 'applied_version' ) > 0 )
+                $ids[] = (int) $change->attribute( 'applied_version' );
+        return array_values( array_unique( $ids ) );
     }
 
     /**
@@ -487,6 +587,8 @@ class expAiChangeStager
      */
     public static function restage( expAiChange $change )
     {
+        if ( expAiLayoutChange::isLayout( $change ) )
+            throw new expAiException( 'A layout is not compared again here: keep the current layout, or ask the assistant for a new proposal.' );
         $base = $change->currentBase();
         if ( !$base['exists'] )
             throw new expAiException( 'The object of this change no longer exists.' );
