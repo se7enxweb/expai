@@ -10,7 +10,7 @@ class expaiInfo
     {
         return array(
             'Name'      => 'Exponential Intelligence',
-            'Version'   => "0.0.1.29",
+            'Version'   => "0.0.1.30",
             'Official status'   => "Supported",
             'Author'    => '7x',
             'Copyright' => "Copyright (C) 1998 - 2026 Exponential Foundation and 7x; All rights reserved.",
