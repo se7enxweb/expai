@@ -587,11 +587,32 @@ class expAiTranslationSync
             'objects' => array( (int) $object->attribute( 'id' ) ), 'node_id' => $node ? (int) $node->attribute( 'node_id' ) : 0,
             'label' => ( $full ? 'Translation ' : 'Translation patch ' ) . $plan['source'] . ' -> ' . $plan['target'] . ' of object ' . (int) $object->attribute( 'id' ),
             'est_output' => $estOutput, 'user_id' => $userID ?: null,
-            'idempotency_key' => 'tsync:' . (int) $object->attribute( 'id' ) . ':' . $plan['target'] . ':' . $plan['base_version'] . '-' . $plan['to_version'] . ':' . $plan['mode'],
+            'idempotency_key' => static::idempotencyKey( (int) $object->attribute( 'id' ), $plan, '', static::rejectedRound( (int) $object->attribute( 'id' ), $plan['target'] ) ),
             'apply' => self::APPLIER,
             'apply_params' => self::applyParams( $object, $plan ) ) );
         return array( 'state' => $r['held'] !== '' ? 'held' : 'queued', 'job_uuid' => (string) $r['job']->attribute( 'uuid' ), 'held' => (string) $r['held'],
                       'estimate_micros' => (int) $r['estimate'], 'lane' => $r['lane']->name(), 'mode' => $plan['mode'], 'error' => '' );
+    }
+
+    /**
+     * The idempotency key of a queued translation: object, language, base and source version, mode, the service (when
+     * not the model queue) and, after a rejected draft of that language, the id of the newest rejection. The queue
+     * returns the job of an equal key for its whole IdempotencyWindow, done or not; without the round a rejected
+     * update would get the done job back and never be translated again within the window.
+     *
+     * @param string $serviceID the translation service ('' for a model request)
+     * @param int $round the id of the newest rejected review of the language (0 when none)
+     */
+    public static function idempotencyKey( $objectID, array $plan, $serviceID = '', $round = 0 )
+    {
+        return 'tsync:' . (int) $objectID . ':' . $plan['target'] . ':' . $plan['base_version'] . '-' . $plan['to_version'] . ':' . $plan['mode']
+               . ( (string) $serviceID !== '' ? ':' . $serviceID : '' ) . ( (int) $round > 0 ? ':r' . (int) $round : '' );
+    }
+
+    /** @return int the id of the newest rejected review of the translation (0 when none or without the review table) */
+    protected static function rejectedRound( $objectID, $language )
+    {
+        return class_exists( 'expAiTranslationReview' ) ? expAiTranslationReview::lastRejectedID( $objectID, $language ) : 0;
     }
 
     /** @return array what the applier needs to plan again exactly (expAiTranslationSync::planForJob()) */
@@ -633,8 +654,8 @@ class expAiTranslationSync
             $payload['siteaccess'] = expAiGate::siteAccess();
         $options = array( 'class' => $full ? 'translation_full' : 'translation_patch', 'resource' => 'translation:' . $service->id(),
                           'cost_estimate_micros' => (int) $plan['estimate'], 'tags' => array( 'provider:' . $service->id() ),
-                          'idempotency_key' => 'tsync:' . (int) $object->attribute( 'id' ) . ':' . $plan['target'] . ':' . $plan['base_version'] . '-' . $plan['to_version']
-                                               . ':' . $plan['mode'] . ':' . $service->id() );
+                          'idempotency_key' => static::idempotencyKey( (int) $object->attribute( 'id' ), $plan, $service->id(),
+                                                                       static::rejectedRound( (int) $object->attribute( 'id' ), $plan['target'] ) ) );
         if ( $userID )
             $options['user_id'] = (int) $userID;
         $r = $this->enqueueRun( $payload, $options, (int) $plan['estimate'] );

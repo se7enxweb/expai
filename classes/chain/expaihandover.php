@@ -25,6 +25,33 @@ class expAiHandOver
     /** The thread event the chain end writes. */
     const EVENT = 'handover';
 
+    /**
+     * The hand-over events of a thread, newest first, for the thread view: run id, page node, the short text. The summary
+     * itself is read when the editor opens one (expaivector::handover), so it shows the page as it is now.
+     *
+     * @return array[] run_id, page_node_id, text, created
+     */
+    public static function events( $threadID, $limit = 5 )
+    {
+        $rows = (array) eZPersistentObject::fetchObjectList( expAiThreadEvent::definition(), null,
+            array( 'thread_id' => (int) $threadID, 'kind' => self::EVENT ), array( 'id' => 'desc' ),
+            array( 'offset' => 0, 'length' => max( 1, (int) $limit ) ) );
+        $out = array();
+        $seen = array();
+        foreach ( $rows as $row )
+        {
+            $payload = $row->payload();
+            $runID = isset( $payload['run_id'] ) ? (int) $payload['run_id'] : (int) $row->attribute( 'run_id' );
+            // one card per run: a run that handed over again shows its newest event
+            if ( !$runID || isset( $seen[$runID] ) )
+                continue;
+            $seen[$runID] = true;
+            $out[] = array( 'run_id' => $runID, 'page_node_id' => isset( $payload['page_node_id'] ) ? (int) $payload['page_node_id'] : 0,
+                            'text' => isset( $payload['text'] ) ? (string) $payload['text'] : '', 'created' => (int) $row->attribute( 'created' ) );
+        }
+        return $out;
+    }
+
     /** @var int the length a name is cut to in the summary */
     const NAME_LENGTH = 80;
 

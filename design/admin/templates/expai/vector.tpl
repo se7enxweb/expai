@@ -121,6 +121,8 @@
                 </div>
                 <div class="exp-ai-sr" aria-live="polite" data-live="steps"></div>
 
+                <section class="exp-ai-v-handovers" aria-label="{'Pages ready for you'|i18n( $exp_ai_i18n )|wash}" hidden="hidden"></section>
+
                 <div class="exp-ai-v-queue" hidden="hidden">
                     <span class="exp-ai-v-label">{'Queued'|i18n( $exp_ai_i18n )}</span>
                     <ol class="exp-ai-v-queue-list"></ol>
@@ -407,7 +409,22 @@
         'cp_nothing', 'Nothing changed since this checkpoint.'|i18n( $exp_ai_i18n ),
         'cp_conversation_only', 'This checkpoint was too large to keep the field values: the conversation and the decisions are restored.'|i18n( $exp_ai_i18n ),
         'cp_restored', 'Restored. "Before restore" lets you go back.'|i18n( $exp_ai_i18n ),
-        'cp_owner', 'Only the owner can restore.'|i18n( $exp_ai_i18n )
+        'cp_owner', 'Only the owner can restore.'|i18n( $exp_ai_i18n ),
+        'ho_open', 'Show the page'|i18n( $exp_ai_i18n ),
+        'ho_tree', 'Tree'|i18n( $exp_ai_i18n ),
+        'ho_edit', 'Edit'|i18n( $exp_ai_i18n ),
+        'ho_preview', 'Preview'|i18n( $exp_ai_i18n ),
+        'ho_layout', 'Layout previews'|i18n( $exp_ai_i18n ),
+        'ho_sources', 'Web sources'|i18n( $exp_ai_i18n ),
+        'ho_open_points', 'Open points'|i18n( $exp_ai_i18n ),
+        'ho_cost', 'Cost of the run: %cost, of the thread: %thread'|i18n( $exp_ai_i18n ),
+        'ho_hidden', 'The page is hidden until you release it.'|i18n( $exp_ai_i18n ),
+        'ho_visible', 'The page is no longer hidden: released or discarded.'|i18n( $exp_ai_i18n ),
+        'ho_sent_back', 'The review sent the release back:'|i18n( $exp_ai_i18n ),
+        'ho_confirm_discard', 'Discard the page? It goes to the trash with its layout draft.'|i18n( $exp_ai_i18n ),
+        'ho_role_page', 'page'|i18n( $exp_ai_i18n ),
+        'ho_role_container', 'container'|i18n( $exp_ai_i18n ),
+        'ho_role_entry', 'entry'|i18n( $exp_ai_i18n )
     )|expai_json}</script>
 </div>
 {undef $exp_ai_i18n}
