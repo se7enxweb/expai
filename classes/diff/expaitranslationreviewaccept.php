@@ -274,7 +274,7 @@ class expAiTranslationReviewAccept
             $edit = $this->editDiff( $object, $draftNo, $language, isset( $request['edits'] ) ? (array) $request['edits'] : array() );
             if ( isset( $edit['refused'] ) )
                 return self::result( $edit['refused'], array( 'message' => $edit['message'] ) + $state );
-            $made = $this->copyDraft( $object, $draftNo, $language, $edit['diff'], $edit['hunks'] );
+            $made = $this->copyDraft( $object, $draftNo, $language, $edit['diff'], $edit['hunks'] ) + array( 'edited' => $edit['edited'] );
         }
         if ( isset( $made['refused'] ) )
             return self::result( $made['refused'], array( 'message' => $made['message'], 'missing' => isset( $made['missing'] ) ? $made['missing'] : array() ) + $state );
@@ -290,6 +290,8 @@ class expAiTranslationReviewAccept
             return self::result( 'state', $state );
         }
         $row = eZPersistentObject::fetchObject( expAiTranslationReview::definition(), null, array( 'id' => (int) $row->attribute( 'id' ) ) );
+        self::markReviewed( $objectID, $newNo, $language, isset( $made['reviewed'] ) ? $made['reviewed'] : array(),
+                            isset( $made['edited'] ) ? $made['edited'] : array(), $reviewerID );
 
         try
         {
@@ -348,7 +350,7 @@ class expAiTranslationReviewAccept
         $edited = $values;
         foreach ( $edits as $identifier => $blocks )
         {
-            if ( !isset( $values[$identifier] ) || !$values[$identifier]['can_translate'] || !is_array( $blocks ) )
+            if ( !isset( $values[$identifier] ) || !expAiTranslationReviewView::reviewable( $values[$identifier] ) || !is_array( $blocks ) )
                 return array( 'refused' => 'edit_unknown', 'message' => 'no translatable field ' . $identifier );
             $segmenter = expAiSegmenterRegistry::forDatatype( $values[$identifier]['datatype'] );
             $value = (string) $values[$identifier]['value'];
@@ -383,7 +385,11 @@ class expAiTranslationReviewAccept
         {
             return array( 'refused' => 'structure', 'message' => $e->getMessage() );
         }
-        return array( 'diff' => $diff, 'hunks' => $hunks );
+        $changed = array();
+        foreach ( $edited as $identifier => $value )
+            if ( (string) $value['value'] !== (string) $values[$identifier]['value'] )
+                $changed[] = $identifier;
+        return array( 'diff' => $diff, 'hunks' => $hunks, 'edited' => $changed );
     }
 
     /**
@@ -406,8 +412,9 @@ class expAiTranslationReviewAccept
             $newNo = (int) $copy->attribute( 'version' );
             $object = eZContentObject::fetch( $objectID );
             // also without edits: the copy gets its own log entry, so the published version keeps the label
+            // marked by markReviewed(): the reviewer, not the assistant, decided what the version says
             $written = expAiDiff::apply( $diff, $hunks, array( 'write' => true, 'object' => $object, 'language' => $language,
-                'reuse_version' => $newNo, 'structure_guard' => true, 'source' => 'translation',
+                'reuse_version' => $newNo, 'structure_guard' => true, 'source' => 'translation', 'provenance' => false,
                 'model' => $machineLog ? (string) $machineLog->attribute( 'model' ) : '',
                 'prompt_summary' => 'Translation draft v' . (int) $draftNo . ' accepted in review' )
                 + ( $machineLog && (string) $machineLog->attribute( 'provider' ) !== '' ? array( 'provider' => (string) $machineLog->attribute( 'provider' ) ) : array() ) );
@@ -431,7 +438,14 @@ class expAiTranslationReviewAccept
                 $db->rollback();
             throw $e;
         }
-        return array( 'version' => $newNo );
+        // reviewed: the fields the draft changes against the published translation; the others keep their marks
+        $published = expAiDiff::values( $object, (int) $object->attribute( 'current_version' ), $language );
+        $reviewed = array();
+        foreach ( expAiDiff::values( $object, $draftNo, $language ) as $identifier => $value )
+            if ( expAiTranslationReviewView::reviewable( $value )
+                 && ( !isset( $published[$identifier] ) || (string) $published[$identifier]['value'] !== (string) $value['value'] ) )
+                $reviewed[] = $identifier;
+        return array( 'version' => $newNo, 'reviewed' => $reviewed );
     }
 
     /**
@@ -452,7 +466,7 @@ class expAiTranslationReviewAccept
 
         $fields = array();
         foreach ( expAiDiff::values( $object, $draftNo, $language ) as $identifier => $value )
-            if ( $value['can_translate'] )
+            if ( expAiTranslationReviewView::reviewable( $value ) )
                 $fields[$identifier] = $value;
         foreach ( $parts as $identifier => $part )
             if ( !isset( $fields[$identifier] ) || ( !is_bool( $part ) && !is_array( $part ) ) )
@@ -564,7 +578,8 @@ class expAiTranslationReviewAccept
         $db->begin();
         try
         {
-            $written = expAiDiff::writeDraft( $object, $language, $values, $types, array( 'source' => 'translation',
+            // marked by markReviewed(): the reviewer chose every part the version takes from the draft
+            $written = expAiDiff::writeDraft( $object, $language, $values, $types, array( 'source' => 'translation', 'provenance' => false,
                 'model' => $machineLog ? (string) $machineLog->attribute( 'model' ) : '',
                 'prompt_summary' => 'Translation draft v' . $draftNo . ' accepted in part in review' )
                 + ( $machineLog && (string) $machineLog->attribute( 'provider' ) !== '' ? array( 'provider' => (string) $machineLog->attribute( 'provider' ) ) : array() ) );
@@ -590,7 +605,33 @@ class expAiTranslationReviewAccept
             eZDebug::writeError( $e->getMessage(), __METHOD__ );
             return $refuse( 'write', $e->getMessage() );
         }
-        return array( 'version' => $newNo, 'parts' => array( 'accepted' => $accepted, 'rejected' => $rejected ) );
+        $reviewed = array_values( array_unique( array_map( function ( $part ) { return explode( ':', $part )[0]; }, $accepted ) ) );
+        return array( 'version' => $newNo, 'parts' => array( 'accepted' => $accepted, 'rejected' => $rejected ), 'reviewed' => $reviewed );
+    }
+
+    /**
+     * The field marks of an accepted version (expai_field_provenance): a field the reviewer took from the draft is
+     * "checked" (a person confirmed the text), a field with a block the reviewer changed gets no row and shows as
+     * "human". Never "ai": the version says what the reviewer decided. A field the draft left as published is not
+     * listed and keeps its mark.
+     *
+     * @param string[] $reviewed identifiers of the fields taken from the draft (that it changed)
+     * @param string[] $edited identifiers of the fields the reviewer changed
+     */
+    protected static function markReviewed( $objectID, $versionNo, $language, array $reviewed, array $edited, $reviewerID )
+    {
+        if ( !class_exists( 'expAiFieldProvenance' ) || !$reviewed )
+            return;
+        $object = eZContentObject::fetch( (int) $objectID );
+        $dataMap = $object ? $object->fetchDataMap( (int) $versionNo, $language ) : array();
+        foreach ( $reviewed as $identifier )
+        {
+            if ( !isset( $dataMap[$identifier] ) || in_array( $identifier, $edited, true ) )
+                continue;
+            $attribute = $dataMap[$identifier];
+            expAiFieldProvenance::setChecked( (int) $objectID, (int) $versionNo, $language, (int) $attribute->attribute( 'contentclassattribute_id' ),
+                                              expAiFieldProvenance::fingerprint( $attribute ), (int) $reviewerID );
+        }
     }
 
     /** Removes the machine draft once its copy is published or held. */

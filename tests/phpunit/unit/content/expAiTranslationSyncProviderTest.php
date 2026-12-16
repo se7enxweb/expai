@@ -374,4 +374,23 @@ class expAiTranslationSyncProviderTest extends expAiContentTestCase
         $none = ( new expAiTranslationSync( new expAiConfig() ) )->check( eZContentObject::fetch( $objectID ), array( 'trigger' => 'test' ) )[self::TARGET];
         $this->assertContains( $none['state'], array( 'no_provider', 'up_to_date' ) );
     }
+
+    /**
+     * After a rejection the same update gets a new idempotency key, or the queue would return the done job of the
+     * rejected draft for its whole IdempotencyWindow and nothing would be translated again. Without a rejection the key
+     * is the one it always was.
+     */
+    public function testARejectionGivesTheUpdateANewKey(): void
+    {
+        $plan = array( 'target' => 'ger-DE', 'base_version' => 2, 'to_version' => 3, 'mode' => 'patch' );
+        $this->assertSame( 'tsync:88:ger-DE:2-3:patch', expAiTranslationSync::idempotencyKey( 88, $plan ) );
+        $this->assertSame( 'tsync:88:ger-DE:2-3:patch:fake', expAiTranslationSync::idempotencyKey( 88, $plan, 'fake' ) );
+        $this->assertSame( 'tsync:88:ger-DE:2-3:patch:r17', expAiTranslationSync::idempotencyKey( 88, $plan, '', 17 ) );
+        $this->assertSame( 'tsync:88:ger-DE:2-3:patch:fake:r17', expAiTranslationSync::idempotencyKey( 88, $plan, 'fake', 17 ) );
+        $this->assertNotSame( expAiTranslationSync::idempotencyKey( 88, $plan, '', 17 ), expAiTranslationSync::idempotencyKey( 88, $plan, '', 18 ) );
+
+        $source = (string) file_get_contents( dirname( __DIR__, 4 ) . '/classes/diff/expaitranslationsync.php' );
+        $this->assertSame( 2, substr_count( $source, "static::idempotencyKey(" ), 'both queue paths build the key the same way' );
+        $this->assertSame( 2, substr_count( $source, 'static::rejectedRound(' ) );
+    }
 }

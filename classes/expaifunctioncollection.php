@@ -44,6 +44,12 @@ class expAiFunctionCollection
         return array( 'result' => expAiFieldProvenance::states( $object, (int) $version, (string) $language ) );
     }
 
+    /** @return array result: version => review|accepted|rejected for the versions of a page of the version list */
+    public function fetchVersionReviews( $objectId, $versions )
+    {
+        return array( 'result' => class_exists( 'expAiTranslationReview' ) ? expAiTranslationReview::forVersionList( (int) $objectId, (array) $versions ) : array() );
+    }
+
     public function fetchMyDraftCount()
     {
         return array( 'result' => expAiServerFunctions::hasPolicy() ? expAiDashboard::myDraftCount() : 0 );

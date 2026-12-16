@@ -37,7 +37,8 @@
             input: q( '.exp-ai-v-input' ), run: q( '.exp-ai-v-run' ), stop: q( '.exp-ai-v-stop' ), queueBtn: q( '.exp-ai-v-queue-btn' ), steerBtn: q( '.exp-ai-v-steer-btn' ),
             queue: q( '.exp-ai-v-queue' ), queueList: q( '.exp-ai-v-queue-list' ), hint: q( '.exp-ai-v-hint' ), live: q( '[data-live="steps"]' ),
             readonly: q( '.exp-ai-v-readonly' ), dialog: q( '.exp-ai-v-scope-dialog' ), toast: q( '.exp-ai-v-toast' ), side: q( '.exp-ai-v-side' ),
-            threadsPane: q( '.exp-ai-v-threads' ), runs: q( '.exp-ai-v-runs' ), runsList: q( '.exp-ai-v-runs-list' ), runsProgress: q( '.exp-ai-v-runs-progress' )
+            threadsPane: q( '.exp-ai-v-threads' ), runs: q( '.exp-ai-v-runs' ), runsList: q( '.exp-ai-v-runs-list' ), runsProgress: q( '.exp-ai-v-runs-progress' ),
+            handovers: q( '.exp-ai-v-handovers' )
         };
 
         var app = {
@@ -882,6 +883,73 @@
             if ( box ) { box.scrollTop = box.scrollHeight; }
         }
 
+        // The hand-over of a landing page (a "handover" event of the thread): the short text per run; the summary is read when
+        // the editor opens it, so it shows the page as it is now. Release and discard post page_release / page_discard.
+        function renderHandovers( list ) {
+            if ( !el.handovers ) { return; }
+            el.handovers.hidden = !list.length;
+            el.handovers.innerHTML = list.map( function ( h ) {
+                return '<article class="exp-ai-v-handover" data-ho-run="' + h.run_id + '"><p>' + esc( h.text ) + '</p>'
+                     + '<button type="button" class="exp-ai-v-btn" data-ho-open="' + h.run_id + '">' + esc( T( 'ho_open' ) ) + '</button>'
+                     + '<div class="exp-ai-v-ho-summary" aria-live="polite"></div></article>';
+            } ).join( '' );
+        }
+
+        function handoverHtml( h ) {
+            var link = function ( path, label ) { return '<a href="' + esc( url( path ) ) + '">' + esc( label ) + '</a>'; };
+            var list = function ( title, items ) { return items.length ? '<h4>' + esc( title ) + '</h4><ul>' + items.map( function ( i ) { return '<li>' + i + '</li>'; } ).join( '' ) + '</ul>' : ''; };
+            var tree = ( h.tree || [] ).map( function ( n ) {
+                return '<span class="exp-ai-v-ho-depth-' + Math.min( 4, n.depth ) + '">' + esc( n.name ) + ' <span class="exp-ai-v-badge">' + esc( T( 'ho_role_' + n.role ) ) + '</span></span> '
+                     + link( n.edit, T( 'ho_edit' ) ) + ' · ' + link( n.preview, T( 'ho_preview' ) );
+            } );
+            var previews = ( ( h.layout && h.layout.previews ) || [] ).map( function ( p ) { return link( p.url, p.language ); } );
+            var sources = ( h.sources || [] ).map( function ( src ) { var u = typeof src === 'string' ? src : ( src.url || '' ); return /^https?:\/\//.test( u ) ? '<a href="' + esc( u ) + '" rel="noopener noreferrer" target="_blank">' + esc( u ) + '</a>' : esc( u ); } );
+            var actions = ( h.actions || [] ).map( function ( a ) {
+                return '<button type="button" class="exp-ai-v-btn' + ( a.action === 'release' ? ' exp-ai-v-btn-primary' : '' ) + '" data-ho-action="' + esc( a.action ) + '" data-ho-run="' + h.run_id + '">' + esc( a.label ) + '</button>';
+            } );
+            return '<p class="exp-ai-v-note">' + esc( T( h.hidden ? 'ho_hidden' : 'ho_visible' ) ) + '</p>'
+                 + ( h.rejection ? '<p class="exp-ai-v-error">' + esc( T( 'ho_sent_back' ) ) + ' ' + esc( h.rejection ) + '</p>' : '' )
+                 + list( T( 'ho_tree' ), tree ) + list( T( 'ho_layout' ), previews ) + list( T( 'ho_sources' ), sources )
+                 + list( T( 'ho_open_points' ), ( h.open_points || [] ).concat( h.flags || [] ).map( esc ) )
+                 + ( h.cost || h.thread_cost ? '<p>' + esc( T( 'ho_cost', { '%cost': h.cost || '–', '%thread': h.thread_cost || '–' } ) ) + '</p>' : '' )
+                 + ( actions.length ? '<p class="exp-ai-v-actions">' + actions.join( ' ' ) + '</p>' : '' );
+        }
+
+        function showHandover( run, data, message ) {
+            var card = el.handovers && el.handovers.querySelector( '[data-ho-run="' + run + '"] .exp-ai-v-ho-summary' );
+            if ( !card ) { return; }
+            card.innerHTML = ( message ? '<p class="exp-ai-v-note" role="status">' + esc( message ) + '</p>' : '' ) + handoverHtml( data );
+        }
+
+        function handoverClick( e ) {
+            var opener = e.target.closest( '[data-ho-open]' );
+            var action = e.target.closest( '[data-ho-action]' );
+            if ( !app.current || ( !opener && !action ) ) { return false; }
+            if ( opener ) {
+                var run = opener.getAttribute( 'data-ho-open' );
+                api( 'handover', { thread: app.current.uuid, run: run } ).then( function ( data ) { showHandover( run, data.handover, '' ); } )
+                    .catch( function ( err ) { showError( el.error, err.kind === 'server' ? { message: err.message } : err ); } );
+                return true;
+            }
+            var what = action.getAttribute( 'data-ho-action' );
+            var runID = action.getAttribute( 'data-ho-run' );
+            // discarding trashes the page: a second click confirms (no browser dialog)
+            if ( what === 'discard' && action.getAttribute( 'data-ho-armed' ) !== '1' ) {
+                action.setAttribute( 'data-ho-armed', '1' );
+                action.textContent = T( 'ho_confirm_discard' );
+                return true;
+            }
+            action.disabled = true;
+            api( what === 'release' ? 'page_release' : 'page_discard', { thread: app.current.uuid, run: runID } ).then( function ( data ) {
+                showHandover( runID, data.handover, data.message || '' );
+                announce( data.message || '' );
+            } ).catch( function ( err ) {
+                action.disabled = false;
+                showError( el.error, err.kind === 'server' ? { message: err.message } : err );
+            } );
+            return true;
+        }
+
         function renderFollowups() {
             el.queue.hidden = !app.followups.length;
             el.queueList.innerHTML = app.followups.map( function ( f ) {
@@ -914,6 +982,7 @@
                 ( data.history.exchanges || [] ).forEach( function ( x ) { showExchange( x, false ); } );
                 el.older.hidden = !data.history.has_older;
                 renderDrafts( data.drafts );
+                renderHandovers( data.handovers || [] );
                 app.followups = data.followups || [];
                 renderFollowups();
                 app.cursor[uuid] = data.thread.last_event_id;
@@ -1579,6 +1648,7 @@
         /* --------------------------------------------------------------- wiring */
 
         root.addEventListener( 'click', function ( e ) {
+            if ( handoverClick( e ) ) { return; }
             var cmd = e.target.closest( '[data-command]' );
             if ( cmd && actions[cmd.getAttribute( 'data-command' )] && !cmd.disabled ) {
                 e.preventDefault();

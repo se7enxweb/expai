@@ -57,6 +57,14 @@ $FunctionList['field_states'] = array( 'name' => 'field_states',
                                        'parameters' => array( array( 'name' => 'object_id', 'type' => 'integer', 'required' => true ),
                                                               array( 'name' => 'version', 'type' => 'integer', 'required' => true ),
                                                               array( 'name' => 'language', 'type' => 'string', 'required' => true ) ) );
+// the review state per version of a page of the version list (content.ini [HistorySettings] VersionRowTemplates[])
+$FunctionList['version_reviews'] = array( 'name' => 'version_reviews',
+                                          'operation_types' => array( 'read' ),
+                                          'call_method' => array( 'class' => 'expAiFunctionCollection', 'method' => 'fetchVersionReviews' ),
+                                          'parameter_type' => 'standard',
+                                          'parameters' => array( array( 'name' => 'object_id', 'type' => 'integer', 'required' => true ),
+                                                                 array( 'name' => 'versions', 'type' => 'array', 'required' => true ) ) );
+
 $FunctionList['models'] = array( 'name' => 'models',
                                  'operation_types' => array( 'read' ),
                                  'call_method' => array( 'class' => 'expAiFunctionCollection', 'method' => 'fetchModels' ),

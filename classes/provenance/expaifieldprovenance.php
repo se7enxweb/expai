@@ -201,6 +201,15 @@ class expAiFieldProvenance extends eZPersistentObject
         self::$Memo = array();
     }
 
+    /** Removes the rows of a version (a draft that is removed): they must not count for the versions after it. */
+    public static function forgetVersion( $objectID, $version )
+    {
+        if ( !self::tableExists() )
+            return;
+        eZPersistentObject::removeObject( self::definition(), array( 'contentobject_id' => (int) $objectID, 'version' => (int) $version ) );
+        self::$Memo = array();
+    }
+
     /**
      * One row per field and version: updates the row of the unique key or creates it.
      * @return expAiFieldProvenance|null null without the table
@@ -248,6 +257,7 @@ class expAiFieldProvenance extends eZPersistentObject
         foreach ( $rows as $row )
             $versions[(int) $row->attribute( 'version' )] = true;
         $created = $versions ? self::versionCreated( $objectID ) : array();
+        $status = $versions ? self::versionStatus( $objectID ) : array();
 
         // the highest version that counts, per attribute (the rows come newest first)
         $counting = array();
@@ -261,6 +271,9 @@ class expAiFieldProvenance extends eZPersistentObject
                 continue;
             // a suggestion counts only in the version it was made for; it must not hide an older ai/checked row
             if ( $row->attribute( 'state' ) === self::STATE_PROPOSED && $rowVersion !== $version )
+                continue;
+            // an open draft of another branch (the translation sync's, a colleague's) is not where this version came from
+            if ( $rowVersion !== $version && !self::inLine( isset( $status[$rowVersion] ) ? $status[$rowVersion] : null ) )
                 continue;
             $counting[$attributeID] = $row;
         }
@@ -310,6 +323,29 @@ class expAiFieldProvenance extends eZPersistentObject
     }
 
     /** @return array version => created of every version of the object */
+    /**
+     * Whether a row of an older version can carry over to a newer one: that version was published (it is published or
+     * archived), or it is gone (its rows were kept, as before). An open draft, a draft waiting in a workflow or a
+     * rejected one is another branch. Pure.
+     *
+     * @param int|null $status the version's status, null when the version no longer exists
+     */
+    public static function inLine( $status )
+    {
+        return $status === null || in_array( (int) $status, array( eZContentObjectVersion::STATUS_PUBLISHED, eZContentObjectVersion::STATUS_ARCHIVED ), true );
+    }
+
+    /** @return array version => status of every version of the object */
+    protected static function versionStatus( $objectID )
+    {
+        $rows = (array) eZPersistentObject::fetchObjectList( eZContentObjectVersion::definition(), array( 'version', 'status' ),
+            array( 'contentobject_id' => (int) $objectID ), null, null, false );
+        $out = array();
+        foreach ( $rows as $row )
+            $out[(int) $row['version']] = (int) $row['status'];
+        return $out;
+    }
+
     protected static function versionCreated( $objectID )
     {
         $rows = (array) eZPersistentObject::fetchObjectList( eZContentObjectVersion::definition(), array( 'version', 'created' ),

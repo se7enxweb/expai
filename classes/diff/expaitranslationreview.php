@@ -153,10 +153,85 @@ class expAiTranslationReview extends eZPersistentObject
         return self::$TableExists;
     }
 
+    /** @var array "objectID:versions" => version => state, the lookups of this request (one per page of the version list) */
+    protected static $VersionStates = array();
+
+    /**
+     * The review state each version of a page of the version list shows: review or rejected for a machine draft, accepted
+     * for the version a draft was accepted into. One query for all versions of the page, kept for the request (the list
+     * includes the badge once per row).
+     *
+     * @param int[] $versions the version numbers shown on the page
+     * @return array version => review|accepted|rejected
+     */
+    public static function forVersionList( $objectID, array $versions )
+    {
+        $versions = array_values( array_unique( array_filter( array_map( 'intval', $versions ) ) ) );
+        sort( $versions );
+        $key = (int) $objectID . ':' . implode( ',', $versions );
+        if ( isset( self::$VersionStates[$key] ) )
+            return self::$VersionStates[$key];
+        if ( !$versions || !self::tableExists() )
+            return self::$VersionStates[$key] = array();
+        $list = implode( ',', $versions );
+        $db = eZDB::instance();
+        $rows = $db->arrayQuery( 'SELECT id, version, state, result_version, created FROM expai_translation_review WHERE contentobject_id = ' . (int) $objectID
+                                 . " AND ( version IN ( $list ) OR result_version IN ( $list ) ) ORDER BY id ASC" );
+        $created = array();
+        foreach ( (array) $db->arrayQuery( 'SELECT version, created FROM ezcontentobject_version WHERE contentobject_id = ' . (int) $objectID . " AND version IN ( $list )" ) as $version )
+            $created[(int) $version['version']] = (int) $version['created'];
+        return self::$VersionStates[$key] = self::versionStates( is_array( $rows ) ? $rows : array(), $versions, $created );
+    }
+
+    /**
+     * Pure: the state per version from review rows (oldest first). A draft's row marks its version (review, rejected); an
+     * accepted row marks the version the draft was accepted into. A newer row of the same version wins.
+     *
+     * The number of a removed draft is given again to a later version: a draft's row labels a version only when that
+     * version is not younger than the row (created at or before it).
+     *
+     * @param array[] $rows id, version, state, result_version, created
+     * @param int[] $versions the versions on the page
+     * @param array $created version => created of the versions on the page (unknown versions are not checked)
+     * @return array version => review|accepted|rejected
+     */
+    public static function versionStates( array $rows, array $versions, array $created = array() )
+    {
+        $on = array_flip( array_map( 'intval', $versions ) );
+        $out = array();
+        foreach ( $rows as $row )
+        {
+            $row = array_change_key_case( $row, CASE_LOWER );
+            $state = (string) $row['state'];
+            $version = $state === self::STATE_ACCEPTED ? (int) $row['result_version'] : (int) $row['version'];
+            if ( !isset( $on[$version] ) || !in_array( $state, array( self::STATE_ACCEPTED, self::STATE_REVIEW, self::STATE_REJECTED ), true ) )
+                continue;
+            // a draft's row (review, rejected) belongs to a version no younger than itself; the accepted copy is made after
+            // the row and is published, so its number is not given again
+            if ( $state !== self::STATE_ACCEPTED && isset( $created[$version], $row['created'] ) && (int) $created[$version] > (int) $row['created'] )
+                continue;
+            $out[$version] = $state;
+        }
+        ksort( $out );
+        return $out;
+    }
+
+    /** @return int the id of the newest rejected row of a translation, 0 when none (or without the table) */
+    public static function lastRejectedID( $objectID, $language )
+    {
+        if ( !self::tableExists() )
+            return 0;
+        $list = eZPersistentObject::fetchObjectList( self::definition(), array( 'id' ),
+            array( 'contentobject_id' => (int) $objectID, 'language_code' => (string) $language, 'state' => self::STATE_REJECTED ),
+            array( 'id' => 'desc' ), array( 'offset' => 0, 'length' => 1 ), false );
+        return $list ? (int) $list[0]['id'] : 0;
+    }
+
     /** Asks again whether the table exists (after it was made or dropped). */
     public static function forgetTable()
     {
         self::$TableExists = null;
+        self::$VersionStates = array();
     }
 
     /**

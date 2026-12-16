@@ -189,6 +189,7 @@ class expAiVectorServerFunctions extends ezjscServerFunctions
             return array( 'thread' => expAiVector::detail( $thread, $userID, $config ), 'history' => $history,
                           'drafts' => expAiVector::drafts( $thread ), 'followups' => $followups['list'], 'followups_waiting' => $followups['count'],
                           'pending' => $conversation ? $conversation->awaitsAnswer() : false,
+                          'handovers' => class_exists( 'expAiHandOver' ) ? expAiHandOver::events( (int) $thread->attribute( 'id' ) ) : array(),
                           'lanes' => expAiVector::lanes( (string) $thread->attribute( 'model_alias' ) ?: $config->effectiveModel(), $config ) );
         } );
     }

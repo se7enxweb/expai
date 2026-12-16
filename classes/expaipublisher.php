@@ -189,6 +189,9 @@ class expAiPublisher
         $auditVersion = array( 'version' => (int) $version->attribute( 'version' ), 'status' => (int) $version->attribute( 'status' ),
                                'language' => (string) $version->initialLanguageCode() );
         $name = (string) $object->attribute( 'name' );
+        // the field marks of a draft that never joined the object's line would otherwise count for later versions
+        if ( class_exists( 'expAiFieldProvenance' ) && !expAiFieldProvenance::inLine( $auditVersion['status'] ) )
+            expAiFieldProvenance::forgetVersion( (int) $object->attribute( 'id' ), $auditVersion['version'] );
         if ( !class_exists( 'expAuditHook' ) )
         {
             $version->removeThis();

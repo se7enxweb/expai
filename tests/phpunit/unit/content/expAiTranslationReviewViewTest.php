@@ -96,4 +96,31 @@ class expAiTranslationReviewViewTest extends expAiCoreTestCase
 
         $this->assertFalse( expAiTranslationReviewView::sourceChangedNote( 0, 6 )['changed'], 'no source version recorded: nothing to compare' );
     }
+
+    /**
+     * The review shows, edits and accepts only fields the sync translates: translatable in the class and of a datatype in
+     * [TranslationSync] Datatypes[]. An author or metadata field the class marks translatable is not offered (its storage
+     * form, "name|email|0" or raw XML, is no text to review).
+     */
+    public function testOnlyFieldsTheSyncTranslatesAreReviewable(): void
+    {
+        $types = array( 'ezstring', 'eztext', 'ezxmltext', 'ezkeyword' );
+        $this->assertTrue( expAiTranslationReviewView::reviewable( array( 'datatype' => 'ezxmltext', 'can_translate' => true ), $types ) );
+        $this->assertFalse( expAiTranslationReviewView::reviewable( array( 'datatype' => 'ezxmltext', 'can_translate' => false ), $types ) );
+        $this->assertFalse( expAiTranslationReviewView::reviewable( array( 'datatype' => 'ezauthor', 'can_translate' => true ), $types ) );
+        $this->assertFalse( expAiTranslationReviewView::reviewable( array( 'datatype' => 'xrowmetadata', 'can_translate' => true ), $types ) );
+        $this->assertFalse( expAiTranslationReviewView::reviewable( array( 'can_translate' => true ), $types ) );
+        $this->assertTrue( expAiTranslationReviewView::reviewable( array( 'datatype' => 'ezkeyword', 'can_translate' => true ), $types ) );
+    }
+
+    /** The three places that list the fields of a review go through the same rule. */
+    public function testViewEditAndAcceptUseTheSameRule(): void
+    {
+        $dir = dirname( __DIR__, 4 ) . '/classes/diff/';
+        $view = (string) file_get_contents( $dir . 'expaitranslationreviewview.php' );
+        $accept = (string) file_get_contents( $dir . 'expaitranslationreviewaccept.php' );
+        $this->assertStringContainsString( 'self::reviewable( $d', $view );
+        $this->assertSame( 3, substr_count( $accept, 'expAiTranslationReviewView::reviewable(' ), 'the edits, the field-wise parts and the marks of the copy' );
+        $this->assertStringNotContainsString( "['can_translate'] )", $accept );
+    }
 }

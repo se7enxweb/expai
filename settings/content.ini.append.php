@@ -13,4 +13,9 @@ AttributeTemplates[]=content/edit/expai_provenance.tpl
 [AdminPreviewSettings]
 AttributeTemplates[]=content/view/expai_provenance.tpl
 
+# The review state of a machine translation draft in the version list of the admin4 design ("For review", "Accepted",
+# "Rejected"; the hook of content/history.tpl, an older kernel ignores it)
+[HistorySettings]
+VersionRowTemplates[]=content/history/expai_review_badge.tpl
+
 */ ?>

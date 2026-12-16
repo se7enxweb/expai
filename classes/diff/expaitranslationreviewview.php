@@ -85,6 +85,21 @@ class expAiTranslationReviewView
     }
 
     /**
+     * Whether the review shows, edits and accepts a field: translatable in the class and of a datatype the sync
+     * translates. Other fields keep the published value; their storage form (an author list, metadata XML) is no text
+     * to review.
+     *
+     * @param array $value a row of expAiDiff::values() (datatype, can_translate)
+     * @param string[]|null $datatypes [TranslationSync] Datatypes[], read from the settings when null
+     */
+    public static function reviewable( array $value, ?array $datatypes = null )
+    {
+        if ( $datatypes === null )
+            $datatypes = ( new expAiTranslationSync() )->datatypes();
+        return !empty( $value['can_translate'] ) && isset( $value['datatype'] ) && in_array( (string) $value['datatype'], $datatypes, true );
+    }
+
+    /**
      * The review data of a draft: per translatable attribute the pairs of pair(), plus the source-changed note.
      *
      * @return array attributes (identifier => name, datatype and the result of pair()), source_changed (the note);
@@ -104,9 +119,10 @@ class expAiTranslationReviewView
         $published = expAiDiff::values( $object, $current, $language );
 
         $attributes = array();
+        $datatypes = ( new expAiTranslationSync() )->datatypes();
         foreach ( $draft as $identifier => $d )
         {
-            if ( !$d['can_translate'] || !isset( $source[$identifier] ) )
+            if ( !self::reviewable( $d, $datatypes ) || !isset( $source[$identifier] ) )
                 continue;
             $segmenter = expAiSegmenterRegistry::forDatatype( $d['datatype'] );
             $cut = function ( $value, $lang ) use ( $segmenter ) { return $segmenter->segment( (string) $value, array( 'language' => $lang ) ); };

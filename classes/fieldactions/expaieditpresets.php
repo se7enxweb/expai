@@ -224,8 +224,14 @@ class expAiEditPresets extends expAiEditForm
         $refused = trim( strip_tags( (string) $result['value'] ) ) === '';
         // the draft log labels a version as written by the assistant: not for an answer that wrote nothing
         if ( !$refused )
-            self::mark( $object, $version, $language, 'field', $kind . ':' . $name . ( $part !== '' ? ' (' . $identifier . '.' . $part . ')' : '' ),
-                        $result['model'], $recorder->providerId() );
+        {
+            $log = self::mark( $object, $version, $language, 'field', $kind . ':' . $name . ( $part !== '' ? ' (' . $identifier . '.' . $part . ')' : '' ),
+                               $result['model'], $recorder->providerId() );
+            // the proposal, as a field action records it: taken over and stored, the field is marked as written by AI. A
+            // part of an xrowmetadata field is not the field's value, its proposal could never match the stored text.
+            if ( $part === '' )
+                self::proposed( $object, $version, $language, $log, array( array( 'attribute' => $attribute, 'value' => $result['value'] ) ) );
+        }
         return array( 'value' => $result['value'], 'note' => $result['note'], 'action' => $name, 'kind' => $kind, 'part' => $part,
                       'datatype' => $datatype, 'refused' => $refused, 'fallback' => $fallback, 'record' => self::requestRecord() );
     }

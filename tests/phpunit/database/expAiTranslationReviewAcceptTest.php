@@ -378,6 +378,63 @@ class expAiTranslationReviewAcceptTest extends expAiDatabaseTestCase
         $this->assertSame( 'DE: XA bakery edit', $values['title']['value'] );
     }
 
+    /**
+     * A reviewed draft is no longer the assistant's text alone: the fields the reviewer took as proposed are marked
+     * "checked", the field with an edited block "human" (not "ai", which would claim the reviewer's sentence for the model).
+     */
+    public function testAcceptMarksReviewedFieldsCheckedAndEditedOnesHuman(): void
+    {
+        list( $object, $draft, $row ) = $this->machineDraft( 'XA bakery marks' );
+        $reviewer = $this->translator( self::TARGET );
+        $result = expAiTranslationReviewAccept::accept( $row, $reviewer, array( 'body' => array( 1 => 'Wir schliessen mittags.' ) ) );
+        $this->assertTrue( $result['ok'], 'refused: ' . $result['reason'] . ' ' . $result['message'] );
+        $new = (int) $result['result_version'];
+        $fresh = eZContentObject::fetch( (int) $object->attribute( 'id' ) );
+        $ids = array();
+        foreach ( $fresh->fetchDataMap( $new, self::TARGET ) as $identifier => $attribute )
+            $ids[$identifier] = (int) $attribute->attribute( 'contentclassattribute_id' );
+        $states = expAiFieldProvenance::states( $fresh, $new, self::TARGET );
+        $this->assertSame( 'human', $states[$ids['body']], 'the field with the edited block' );
+        $this->assertSame( 'checked', $states[$ids['title']], 'a field taken as proposed after review' );
+    }
+
+    /** A field the draft leaves as published is not "reviewed": an earlier mark of it (ai here) stays. */
+    public function testAcceptKeepsTheMarkOfAFieldTheDraftDidNotChange(): void
+    {
+        list( $object, $draft, $row ) = $this->machineDraft( 'XA bakery keep' );
+        $objectID = (int) $object->attribute( 'id' );
+        $current = (int) $object->attribute( 'current_version' );
+        $intro = $object->fetchDataMap( $current, self::TARGET )['intro'];
+        $introID = (int) $intro->attribute( 'contentclassattribute_id' );
+        // the published intro of the translation was written by the assistant earlier, and the draft leaves it as it is
+        expAiFieldProvenance::recordWritten( $objectID, $current, self::TARGET, $introID, expAiFieldProvenance::fingerprint( $intro ) );
+        $draftIntro = $object->fetchDataMap( $draft, self::TARGET )['intro'];
+        $draftIntro->setAttribute( 'data_text', $intro->attribute( 'data_text' ) );
+        $draftIntro->store();
+        $result = expAiTranslationReviewAccept::accept( $row, eZUser::fetchByName( 'admin' ) );
+        $this->assertTrue( $result['ok'], 'refused: ' . $result['reason'] );
+        $fresh = eZContentObject::fetch( $objectID );
+        $new = (int) $result['result_version'];
+        $this->assertSame( expAiDiff::values( $fresh, $current, self::TARGET )['intro']['value'], expAiDiff::values( $fresh, $new, self::TARGET )['intro']['value'] );
+        $states = expAiFieldProvenance::states( $fresh, $new, self::TARGET );
+        $this->assertSame( 'ai', $states[$introID], 'not made "checked" by a review that did not touch it' );
+        $titleID = (int) $fresh->fetchDataMap( $new, self::TARGET )['title']->attribute( 'contentclassattribute_id' );
+        $this->assertSame( 'checked', $states[$titleID], 'the field the draft changed' );
+    }
+
+    /** The version list (Scenario: Version list): the draft shows "For review", the version it was accepted into "Accepted". */
+    public function testTheVersionListStates(): void
+    {
+        list( $object, $draft, $row ) = $this->machineDraft( 'XA bakery list' );
+        $objectID = (int) $object->attribute( 'id' );
+        $this->assertSame( array( $draft => 'review' ), expAiTranslationReview::forVersionList( $objectID, array( 1, 2, $draft ) ) );
+        $result = expAiTranslationReviewAccept::accept( $row, eZUser::fetchByName( 'admin' ) );
+        $this->assertTrue( $result['ok'], 'refused: ' . $result['reason'] );
+        expAiTranslationReview::forgetTable();
+        $new = (int) $result['result_version'];
+        $this->assertSame( array( $new => 'accepted' ), expAiTranslationReview::forVersionList( $objectID, array( 1, 2, $new ) ) );
+    }
+
     public function testEditThatBreaksThePlaceholdersIsRefused(): void
     {
         list( $object, $draft, $row ) = $this->machineDraft( 'XA bakery markup' );

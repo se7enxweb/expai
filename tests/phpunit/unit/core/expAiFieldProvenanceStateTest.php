@@ -68,4 +68,16 @@ class expAiFieldProvenanceStateTest extends expAiCoreTestCase
         $this->assertNotSame( $plain, expAiFieldProvenance::plainHash( 'Hello world and more' ) );
         $this->assertSame( sha1( '' ), expAiFieldProvenance::plainHash( " <br/> \n" ) );
     }
+
+    /** Only a published or archived version (or one that is gone) passes its mark on to a newer version. */
+    public function testOnlyVersionsOfTheLineCarryTheirMarkOver(): void
+    {
+        $this->assertTrue( expAiFieldProvenance::inLine( eZContentObjectVersion::STATUS_PUBLISHED ) );
+        $this->assertTrue( expAiFieldProvenance::inLine( eZContentObjectVersion::STATUS_ARCHIVED ) );
+        $this->assertTrue( expAiFieldProvenance::inLine( null ), 'a removed version keeps its rows as before' );
+        $this->assertFalse( expAiFieldProvenance::inLine( eZContentObjectVersion::STATUS_DRAFT ), 'an open draft of another branch' );
+        $this->assertFalse( expAiFieldProvenance::inLine( eZContentObjectVersion::STATUS_INTERNAL_DRAFT ) );
+        $this->assertFalse( expAiFieldProvenance::inLine( eZContentObjectVersion::STATUS_PENDING ) );
+        $this->assertFalse( expAiFieldProvenance::inLine( eZContentObjectVersion::STATUS_REJECTED ) );
+    }
 }
