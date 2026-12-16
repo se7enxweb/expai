@@ -13,4 +13,7 @@ ExtensionAutoloadPath[]=expai
 [Event]
 Listeners[]=package/install/drafts@expAiPackageDraftListener::installed
 
+# A published version settles its translation review row (expAiTranslationReviewListener)
+Listeners[]=content/publish@expAiTranslationReviewListener::onPublish
+
 */ ?>

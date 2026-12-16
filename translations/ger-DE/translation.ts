@@ -4038,6 +4038,26 @@
         <translation>Vollständig übersetzen</translation>
     </message>
     <message>
+        <source>Review</source>
+        <translation>Prüfen</translation>
+    </message>
+    <message>
+        <source>For review</source>
+        <translation>Zur Prüfung</translation>
+    </message>
+    <message>
+        <source>For review - in workflow</source>
+        <translation>Zur Prüfung – im Workflow</translation>
+    </message>
+    <message>
+        <source>Accepted</source>
+        <translation>Angenommen</translation>
+    </message>
+    <message>
+        <source>Rejected</source>
+        <translation>Abgelehnt</translation>
+    </message>
+    <message>
         <source>Skip</source>
         <translation>Überspringen</translation>
     </message>
@@ -6918,6 +6938,257 @@
     </message>
 </context>
 <!-- expai translation services: end -->
+<!-- expai translation review: begin -->
+<context>
+    <name>extension/expai/translation_review</name>
+    <message>
+        <source>A newer version was published after this draft was made: accepting the whole draft would undo it. Take the fields one by one, or reject the draft.</source>
+        <translation>Nach diesem Entwurf wurde eine neuere Version veröffentlicht: Den ganzen Entwurf anzunehmen würde sie rückgängig machen. Übernehmen Sie die Felder einzeln oder lehnen Sie den Entwurf ab.</translation>
+    </message>
+    <message>
+        <source>Exponential Intelligence</source>
+        <translation>Exponential Intelligence</translation>
+    </message>
+    <message>
+        <source>Review of a translation</source>
+        <translation>Prüfung einer Übersetzung</translation>
+    </message>
+    <message>
+        <source>%name, %language, draft version %version</source>
+        <translation>%name, %language, Entwurfsversion %version</translation>
+    </message>
+    <message>
+        <source>Back to the content</source>
+        <translation>Zurück zum Inhalt</translation>
+    </message>
+    <message>
+        <source>There is no draft to review here. It may have been decided or removed.</source>
+        <translation>Hier gibt es keinen Entwurf zu prüfen. Er wurde möglicherweise schon entschieden oder entfernt.</translation>
+    </message>
+    <message>
+        <source>Accepted and published.</source>
+        <translation>Übernommen und veröffentlicht.</translation>
+    </message>
+    <message>
+        <source>Reviewer: %name</source>
+        <translation>Prüfer: %name</translation>
+    </message>
+    <message>
+        <source>Rejected.</source>
+        <translation>Abgelehnt.</translation>
+    </message>
+    <message>
+        <source>Reason: %reason</source>
+        <translation>Grund: %reason</translation>
+    </message>
+    <message>
+        <source>For review - in workflow. A workflow holds this version; its reviewers decide it.</source>
+        <translation>Zur Prüfung – im Workflow. Ein Workflow hält diese Version; dessen Prüfer entscheiden darüber.</translation>
+    </message>
+    <message>
+        <source>You can read this draft but not decide it: you lack the right to review, or to edit or publish in this language.</source>
+        <translation>Sie können diesen Entwurf lesen, aber nicht darüber entscheiden: Es fehlt das Recht zur Prüfung oder zum Bearbeiten oder Veröffentlichen in dieser Sprache.</translation>
+    </message>
+    <message>
+        <source>The source was published again after the draft was made (version %from, now %to). The draft may be out of date.</source>
+        <translation>Die Quelle wurde nach dem Entwurf erneut veröffentlicht (Version %from, jetzt %to). Der Entwurf ist möglicherweise veraltet.</translation>
+    </message>
+    <message>
+        <source>Check the translations of this content again</source>
+        <translation>Übersetzungen dieses Inhalts erneut prüfen</translation>
+    </message>
+    <message>
+        <source>%changed of %count block(s) changed</source>
+        <translation>%changed von %count Block/Blöcken geändert</translation>
+    </message>
+    <message>
+        <source>The structure of the draft differs from the source, so the whole field is shown as one block and can only be taken or left as a whole.</source>
+        <translation>Der Aufbau des Entwurfs weicht von der Quelle ab. Deshalb wird das ganze Feld als ein Block gezeigt und kann nur ganz übernommen oder ganz verworfen werden.</translation>
+    </message>
+    <message>
+        <source>Take the whole field</source>
+        <translation>Ganzes Feld übernehmen</translation>
+    </message>
+    <message>
+        <source>Source</source>
+        <translation>Quelle</translation>
+    </message>
+    <message>
+        <source>Draft</source>
+        <translation>Entwurf</translation>
+    </message>
+    <message>
+        <source>Take this block</source>
+        <translation>Diesen Block übernehmen</translation>
+    </message>
+    <message>
+        <source>Edit the draft</source>
+        <translation>Entwurf bearbeiten</translation>
+    </message>
+    <message>
+        <source>Decision</source>
+        <translation>Entscheidung</translation>
+    </message>
+    <message>
+        <source>Accepting publishes the translation as a new version made in your name, through the publishing workflow of the content, if there is one. Edited blocks are taken with it. Rejecting removes the draft; nothing is translated again by itself.</source>
+        <translation>Beim Übernehmen wird die Übersetzung als neue Version in Ihrem Namen veröffentlicht, über den Veröffentlichungs-Workflow des Inhalts, falls es einen gibt. Bearbeitete Blöcke werden mit übernommen. Beim Ablehnen wird der Entwurf entfernt; nichts wird von selbst erneut übersetzt.</translation>
+    </message>
+    <message>
+        <source>Accept and publish</source>
+        <translation>Übernehmen und veröffentlichen</translation>
+    </message>
+    <message>
+        <source>Accept the chosen parts</source>
+        <translation>Gewählte Teile übernehmen</translation>
+    </message>
+    <message>
+        <source>Reason for rejecting (optional)</source>
+        <translation>Grund der Ablehnung (optional)</translation>
+    </message>
+    <message>
+        <source>Reject the draft</source>
+        <translation>Entwurf ablehnen</translation>
+    </message>
+    <message>
+        <source>Accepted. A workflow holds the new version; it is published when the workflow ends.</source>
+        <translation>Übernommen. Ein Workflow hält die neue Version; sie wird veröffentlicht, wenn der Workflow endet.</translation>
+    </message>
+    <message>
+        <source>Accepted. The new version is a draft that is not published yet.</source>
+        <translation>Übernommen. Die neue Version ist ein Entwurf und noch nicht veröffentlicht.</translation>
+    </message>
+    <message>
+        <source>Reject the draft? It is removed.</source>
+        <translation>Entwurf ablehnen? Er wird entfernt.</translation>
+    </message>
+    <message>
+        <source>Working...</source>
+        <translation>Einen Moment …</translation>
+    </message>
+    <message>
+        <source>Edited blocks are only taken by "Accept and publish". Reset the edits or use that button.</source>
+        <translation>Bearbeitete Blöcke werden nur mit „Übernehmen und veröffentlichen“ übernommen. Setzen Sie die Änderungen zurück oder verwenden Sie diese Schaltfläche.</translation>
+    </message>
+    <message>
+        <source>Nothing was chosen. Choose a part, or reject the draft.</source>
+        <translation>Es wurde nichts gewählt. Wählen Sie einen Teil oder lehnen Sie den Entwurf ab.</translation>
+    </message>
+    <message>
+        <source>Refused:</source>
+        <translation>Abgelehnt:</translation>
+    </message>
+    <message>
+        <source>The review table is not installed (bin/php/expaischema.php --install).</source>
+        <translation>Die Prüftabelle ist nicht installiert (bin/php/expaischema.php --install).</translation>
+    </message>
+    <message>
+        <source>There is no draft to review here any more.</source>
+        <translation>Hier gibt es keinen Entwurf zu prüfen.</translation>
+    </message>
+    <message>
+        <source>The draft was decided already, or someone is deciding it now. Reload the page.</source>
+        <translation>Über den Entwurf ist schon entschieden, oder jemand entscheidet gerade darüber. Laden Sie die Seite neu.</translation>
+    </message>
+    <message>
+        <source>A workflow holds this version. The reviewers of the workflow decide it.</source>
+        <translation>Ein Workflow hält diese Version. Die Prüfer des Workflows entscheiden darüber.</translation>
+    </message>
+    <message>
+        <source>This version is not a draft any more.</source>
+        <translation>Diese Version ist kein Entwurf mehr.</translation>
+    </message>
+    <message>
+        <source>The draft is not in a language that can be reviewed.</source>
+        <translation>Der Entwurf liegt nicht in einer Sprache vor, die geprüft werden kann.</translation>
+    </message>
+    <message>
+        <source>You may not review translation drafts.</source>
+        <translation>Sie dürfen Übersetzungsentwürfe nicht prüfen.</translation>
+    </message>
+    <message>
+        <source>You may not read this content.</source>
+        <translation>Sie dürfen diesen Inhalt nicht lesen.</translation>
+    </message>
+    <message>
+        <source>You may not edit this content in this language.</source>
+        <translation>Sie dürfen diesen Inhalt in dieser Sprache nicht bearbeiten.</translation>
+    </message>
+    <message>
+        <source>You may not publish this content in this language.</source>
+        <translation>Sie dürfen diesen Inhalt in dieser Sprache nicht veröffentlichen.</translation>
+    </message>
+    <message>
+        <source>An edited block does not belong to this draft.</source>
+        <translation>Ein bearbeiteter Block gehört nicht zu diesem Entwurf.</translation>
+    </message>
+    <message>
+        <source>An edited block lost or changed a placeholder (links, embeds, emphasis). Keep every &lt;n&gt;...&lt;/n&gt; and &lt;n/&gt; of the block.</source>
+        <translation>Ein bearbeiteter Block hat einen Platzhalter verloren oder verändert (Links, Einbettungen, Hervorhebungen). Behalten Sie jedes &lt;n&gt;…&lt;/n&gt; und &lt;n/&gt; des Blocks.</translation>
+    </message>
+    <message>
+        <source>The text would lose links, embeds or anchors the published text has.</source>
+        <translation>Der Text würde Links, Einbettungen oder Anker verlieren, die der veröffentlichte Text hat.</translation>
+    </message>
+    <message>
+        <source>The new version could not be written. Nothing was changed.</source>
+        <translation>Die neue Version konnte nicht geschrieben werden. Es wurde nichts geändert.</translation>
+    </message>
+    <message>
+        <source>The object has no translation in this language yet: the draft cannot be accepted here, reject it or publish it from the edit view.</source>
+        <translation>Das Objekt hat in dieser Sprache noch keine Übersetzung: Der Entwurf kann hier nicht angenommen werden. Lehnen Sie ihn ab oder veröffentlichen Sie ihn in der Bearbeitungsansicht.</translation>
+    </message>
+    <message>
+        <source>A required field has no content.</source>
+        <translation>Ein Pflichtfeld hat keinen Inhalt.</translation>
+    </message>
+    <message>
+        <source>The version could not be published. Nothing was changed.</source>
+        <translation>Die Version konnte nicht veröffentlicht werden. Es wurde nichts geändert.</translation>
+    </message>
+    <message>
+        <source>A workflow stopped the publication.</source>
+        <translation>Ein Workflow hat die Veröffentlichung angehalten.</translation>
+    </message>
+    <message>
+        <source>A chosen part does not belong to this draft.</source>
+        <translation>Ein gewählter Teil gehört nicht zu diesem Entwurf.</translation>
+    </message>
+    <message>
+        <source>Blocks of this field cannot be taken one by one: take or leave the whole field.</source>
+        <translation>Die Blöcke dieses Feldes lassen sich nicht einzeln übernehmen: Übernehmen oder verwerfen Sie das ganze Feld.</translation>
+    </message>
+    <message>
+        <source>A table cell cannot be taken alone: take the whole field.</source>
+        <translation>Eine Tabellenzelle lässt sich nicht einzeln übernehmen: Übernehmen Sie das ganze Feld.</translation>
+    </message>
+    <message>
+        <source>A chosen block would drop links, embeds or anchors of the published text: take the whole field.</source>
+        <translation>Ein gewählter Block würde Links, Einbettungen oder Anker des veröffentlichten Textes verlieren: Übernehmen Sie das ganze Feld.</translation>
+    </message>
+    <message>
+        <source>The decision was refused.</source>
+        <translation>Die Entscheidung wurde abgelehnt.</translation>
+    </message>
+</context>
+<context>
+    <name>extension/expai/error</name>
+    <message>
+        <source>You may not review translation drafts.</source>
+        <translation>Sie dürfen Übersetzungsentwürfe nicht prüfen.</translation>
+    </message>
+    <message>
+        <source>There is no draft to review here any more.</source>
+        <translation>Hier gibt es keinen Entwurf zu prüfen.</translation>
+    </message>
+</context>
+<context>
+    <name>extension/expai/help</name>
+    <message>
+        <source>translation review</source>
+        <translation>Übersetzungsprüfung</translation>
+    </message>
+</context>
+<!-- expai translation review: end -->
 <!-- expai layouts: begin -->
 <context>
     <name>extension/expai/layouts</name>

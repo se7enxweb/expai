@@ -130,6 +130,7 @@ tables by hand instead, use the file of your engine:
 | `expai/vector` | Vector (limitations Subtree, Section, Scope, Review), with `expai/write` |
 | `expai/chain` | AI chains (limitation Chain), with `expai/write` |
 | `expai/translation_sync` | Check, Approve, Translate in full and Skip of translation updates, with `expai/write` |
+| `expai/translation_review` | accepting and rejecting translation drafts, with `content/read` and `content/edit` plus `content/publish` in the language |
 | `expai/web` | the web and history tools (limitation Tool) |
 | `expai/services` | service tools (limitation Domain) |
 | `expai/mcp` | MCP tools (limitation Server: `exp` for the expmcp bridge, or an external server id) |

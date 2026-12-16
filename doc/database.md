@@ -108,6 +108,26 @@ Columns of lanes in the other tables: `expai_usage_log.lane`, `service_tier` (wh
 `job_uuid`, `batch_id`, `price_factor` (percent of the list price the request is billed at; costs use it; index
 on job_uuid); `expai_draft_log.job_uuid` (the queue job or background package install a draft came from), `package_uuid` (index; empty: content packages are the kernel's, [packages.md](packages.md)).
 
+**expai_translation_review**: one row per machine translation draft version and language, the review state and the
+record of the decision ([translation-review.md](translation-review.md)).
+
+| Column | Type | Meaning |
+| --- | --- | --- |
+| id | auto increment | |
+| contentobject_id, version | int | the draft version |
+| language_code | varchar(20) | the target language |
+| source_version | int | the source version the draft was made from |
+| draft_log_id | int | the `expai_draft_log` row of the draft |
+| state | varchar(20) | `review`, `accepted`, `rejected` |
+| result_version | int | the version published by an acceptance, 0 before; a negative value while an acceptance is being made |
+| reviewer_id | int | who decided (user object id) |
+| reason | varchar(255) | the reason of a rejection |
+| parts_json | longtext | JSON: the parts taken and left in a field-wise decision, the earlier sync state, the "held by a workflow" mark |
+| created, modified | int | Unix time |
+
+Indexes: unique (contentobject_id, version, language_code); (contentobject_id, result_version); (state, modified).
+Rows stay after the draft is removed.
+
 ## Installing
 
 ```
@@ -165,7 +185,7 @@ again in throwaway databases with all four tables. Oracle and MongoDB: generated
 
 ## Removing
 
-There is no uninstall script. To remove expai's data, drop the 15 `expai_*` tables (or collections) after deactivating the
+There is no uninstall script. To remove expai's data, drop the 16 `expai_*` tables (or collections) after deactivating the
 extension. Drafts expai wrote stay ordinary drafts.
 
 ## Threads

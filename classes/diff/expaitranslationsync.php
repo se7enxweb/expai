@@ -837,9 +837,25 @@ class expAiTranslationSync
         {
             $fail( $e->getMessage() . ( $e->detail() !== '' ? ' (' . $e->detail() . ')' : '' ), 'write' );
         }
+        // the state the draft replaces, kept with the review row; a failure here never fails the draft
+        $before = array();
+        try
+        {
+            $previous = self::state( (int) $object->attribute( 'id' ), $target );
+            foreach ( array( 'state', 'draft_version', 'draft_source_version', 'error', 'written' ) as $key )
+                $before[$key] = isset( $previous[$key] ) ? $previous[$key] : null;
+            $log = expAiDraftLog::fetchByVersion( (int) $object->attribute( 'id' ), (int) $written['version'] );
+            expAiTranslationReview::open( array( 'contentobject_id' => (int) $object->attribute( 'id' ), 'version' => (int) $written['version'],
+                'language_code' => $target, 'source_version' => (int) $params['to_version'],
+                'draft_log_id' => $log ? (int) $log->attribute( 'id' ) : 0, 'sync_before' => $before ) );
+        }
+        catch ( Throwable $e )
+        {
+            eZDebug::writeError( $e->getMessage(), __METHOD__ );
+        }
         self::saveState( (int) $object->attribute( 'id' ), $target, array( 'state' => 'draft', 'draft_version' => (int) $written['version'],
                                                                             'draft_source_version' => (int) $params['to_version'], 'error' => '',
-                                                                            'written' => $written['written'] ) );
+                                                                            'written' => $written['written'], 'review_version' => 0, 'review_rejected' => '' ) );
         // the event translation.ready of the API contract's set translation, where that set is served
         if ( class_exists( 'expAiTranslationApiOperations' ) )
             expAiTranslationApiOperations::noteReady( (int) $object->attribute( 'id' ), $target, (string) $params['source'], (string) $params['mode'], $uuid,

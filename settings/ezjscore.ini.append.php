@@ -17,9 +17,10 @@ Functions[]=expai
 Class=expAiVectorServerFunctions
 Functions[]=expai
 
-# The translation sync in the Intelligence tab: expaitranslation::status|check|approve|skip
+# The translation sync in the Intelligence tab: expaitranslation::status|check|approve|skip|review|accept|reject
 # (classes/diff/expaitranslationsyncserverfunctions.php). The same permission as expai::*; each function checks
-# expai/write, and expai/translation_sync for check, approve and skip.
+# expai/write, and expai/translation_sync for check, approve and skip, expai/translation_review for review, accept
+# and reject (the rights of the language are checked when it decides).
 [ezjscServer_expaitranslation]
 Class=expAiTranslationSyncServerFunctions
 Functions[]=expai

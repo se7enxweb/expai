@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /**
- * The tables of expai (expai_draft_log, expai_conversation, expai_usage_log, expai_probe_result).
+ * The tables of expai (expai_draft_log, expai_conversation, expai_usage_log, expai_probe_result, expai_field_provenance, expai_translation_review).
  *
  *   php extension/expai/bin/php/expaischema.php --install -s <siteaccess>     creates the missing tables, columns and
  *                                                                             indexes in the siteaccess's database
@@ -66,7 +66,7 @@ elseif ( $options['write-files'] )
             $failed = true;
             continue;
         }
-        $text = "-- expai (Exponential Intelligence): the tables expai_conversation, expai_draft_log, expai_probe_result and expai_usage_log ($engine).\n"
+        $text = "-- expai (Exponential Intelligence): the tables expai_conversation, expai_draft_log, expai_field_provenance, expai_probe_result, expai_translation_review and expai_usage_log ($engine).\n"
               . "-- Generated from expAiSchema::definition() by bin/php/expaischema.php --write-files with the kernel's\n"
               . "-- schema handler; bin/php/expaischema.php --install creates the same tables in a running installation.\n\n";
         foreach ( $statements as $statement )

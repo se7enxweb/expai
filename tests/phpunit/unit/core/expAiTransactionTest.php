@@ -86,7 +86,7 @@ class expAiTransactionTest extends expAiCoreTestCase
         }
     }
 
-    /** Every begin() in classes/ is followed by a try whose catch rolls back. */
+    /** Every begin() in classes/ is followed by a try whose catch rolls back (and then throws or reports the refusal). */
     public function testEveryTransactionOfTheExtensionRollsBackOnAFailure(): void
     {
         $found = 0;
@@ -112,7 +112,10 @@ class expAiTransactionTest extends expAiCoreTestCase
                         break;
                     }
                 }
-                $this->assertStringContainsString( 'if ( $db->transactionCounter() > 0 ) $db->rollback(); throw $e;', $catch, "$where: no catch that rolls back" );
+                $this->assertStringContainsString( 'if ( $db->transactionCounter() > 0 ) $db->rollback();', $catch, "$where: no catch that rolls back" );
+                // the failure is not swallowed: it is thrown again, or logged and reported as the refusal that is returned
+                $this->assertTrue( strpos( $catch, 'throw $e;' ) !== false || ( strpos( $catch, 'eZDebug::writeError(' ) !== false && strpos( $catch, 'return ' ) !== false ),
+                    "$where: the catch neither throws again nor logs and returns the refusal" );
             }
         }
         $this->assertGreaterThan( 10, $found );

@@ -76,6 +76,70 @@ class expAiSchemaTest extends expAiCoreTestCase
             $this->assertStringContainsString( 'expai_field_provenance', file_get_contents( $base . "/sql/$engine/schema.sql" ), $engine );
     }
 
+    public function testTranslationReviewTable(): void
+    {
+        $table = expAiSchema::definition()['expai_translation_review'] ?? null;
+        $this->assertNotNull( $table, 'the review table of machine-made translation drafts is defined' );
+        foreach ( array( 'contentobject_id', 'version', 'language_code', 'source_version', 'draft_log_id', 'state',
+                         'result_version', 'reviewer_id', 'reason', 'parts_json', 'created', 'modified' ) as $field )
+            $this->assertArrayHasKey( $field, $table['fields'], $field );
+        $this->assertSame( 'longtext', $table['fields']['parts_json']['type'] );
+        $this->assertSame( 'review', $table['fields']['state']['default'] );
+        $unique = $table['indexes']['expai_translation_review_ver'];
+        $this->assertSame( 'unique', $unique['type'] );
+        $this->assertSame( array( 'contentobject_id', 'version', 'language_code' ), $unique['fields'] );
+        $this->assertSame( 'non-unique', $table['indexes']['expai_translation_review_res']['type'] );
+        $this->assertSame( array( 'contentobject_id', 'result_version' ), $table['indexes']['expai_translation_review_res']['fields'] );
+        $this->assertSame( array( 'state', 'modified' ), $table['indexes']['expai_translation_review_sta']['fields'] );
+
+        $base = dirname( __DIR__, 4 );
+        $this->assertStringContainsString( 'expai_translation_review', file_get_contents( $base . '/share/db_schema.dba' ) );
+        foreach ( array( 'mysql', 'postgresql', 'sqlite', 'oracle' ) as $engine )
+            $this->assertStringContainsString( 'expai_translation_review', file_get_contents( $base . "/sql/$engine/schema.sql" ), $engine );
+        $this->assertStringContainsString( 'expai_translation_review', file_get_contents( $base . '/sql/mongodb/schema.json' ) );
+    }
+
+    public function testTranslationReviewNamesFitOracle(): void
+    {
+        $table = expAiSchema::definition()['expai_translation_review'];
+        $this->assertLessThanOrEqual( 30, strlen( $table['name'] ) );
+        foreach ( array_keys( $table['indexes'] ) as $index )
+            $this->assertLessThanOrEqual( 30, strlen( $index ), $index );
+        foreach ( array_keys( $table['fields'] ) as $field )
+            $this->assertLessThanOrEqual( 30, strlen( $field ), $field );
+    }
+
+    public function testEnsureAddsTheReviewTableToAnInstallationWithout(): void
+    {
+        $db = $this->memoryDatabase();
+        // an installation of an earlier state: every table but the review table
+        $schema = expAiSchema::definition();
+        unset( $schema['expai_translation_review'] );
+        $handler = expAiSchema::handler( 'sqlite', $schema );
+        $local = $schema + array( '_info' => array( 'format' => 'generic' ) );
+        $handler->transformSchema( $local, true );
+        unset( $local['_info'] );
+        foreach ( $local as $name => $definition )
+            foreach ( $handler->generateTableSQLList( $name, $definition, array( 'format' => 'local' ), false ) as $statement )
+                $db->query( rtrim( trim( $statement ), ';' ) );
+        $db->query( "INSERT INTO expai_draft_log ( contentobject_id, version, language_code, status ) VALUES ( 7, 2, 'ger-DE', 'draft' )" );
+        $this->assertSame( array( 'expai_translation_review' ), expAiSchema::missingTables( $db ) );
+
+        list( $created, $errors ) = expAiSchema::ensure( $db );
+        $this->assertSame( array(), $errors );
+        $this->assertContains( 'expai_translation_review', $created );
+        $this->assertSame( array(), expAiSchema::missingTables( $db ) );
+        $rows = $db->arrayQuery( 'SELECT contentobject_id, version, language_code, status FROM expai_draft_log' );
+        $this->assertCount( 1, $rows, 'the rows of the other tables stay' );
+        $this->assertSame( '7', (string) $rows[0]['contentobject_id'] );
+        $this->assertSame( 'draft', $rows[0]['status'] );
+
+        list( $again, $againErrors ) = expAiSchema::ensure( $db );
+        $this->assertSame( array( array(), array() ), array( $again, $againErrors ), 'a second run creates nothing' );
+        unset( $db );
+        gc_collect_cycles();
+    }
+
     public function testSqlOfEachEngine(): void
     {
         $this->assertNull( expAiSchema::handler( 'db2', array() ) );

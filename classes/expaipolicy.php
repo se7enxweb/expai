@@ -9,8 +9,8 @@
 
 /**
  * The policies of expai with limitations (module.php): expai/model_use (limitation Provider) and expai/mcp
- * (limitation Server). Also the value lists the role editor offers for them (the class is instantiated by the
- * kernel with an empty array).
+ * (limitation Server); the review rights of a translation draft (canReview()). Also the value lists the role
+ * editor offers for them (the class is instantiated by the kernel with an empty array).
  */
 class expAiPolicy
 {
@@ -50,6 +50,45 @@ class expAiPolicy
     {
         $values = self::limitationValues( $function, $limitation, $user );
         return $values === true || ( is_array( $values ) && in_array( (string) $value, $values, true ) );
+    }
+
+    /**
+     * Whether $user may review (accept or reject) a translation draft of $object in $language: the policy
+     * expai/translation_review, content/read on the object, and content/edit plus content/publish in that language.
+     * The language and subtree come from the content policies; the policy has no limitation. A reviewer who created
+     * the draft may review it as well (a four-eyes rule belongs to a workflow).
+     *
+     * @return string '' when allowed, else the first missing right: policy, read, edit, publish
+     */
+    public static function canReview( eZContentObject $object, $language, ?eZUser $user = null )
+    {
+        $user = $user ?: eZUser::currentUser();
+        if ( !$user instanceof eZUser || !$user->isRegistered() )
+            return 'policy';
+        $access = $user->hasAccessTo( 'expai', 'translation_review' );
+        if ( !isset( $access['accessWord'] ) || $access['accessWord'] === 'no' )
+            return 'policy';
+        $userID = (int) $user->attribute( 'contentobject_id' );
+        if ( (int) $object->checkAccess( 'read', false, false, false, false, $userID ) !== 1 )
+            return 'read';
+        if ( (int) $object->checkAccess( 'edit', false, false, false, (string) $language, $userID ) !== 1 )
+            return 'edit';
+        if ( (int) $object->checkAccess( 'publish', false, false, false, (string) $language, $userID ) !== 1 )
+            return 'publish';
+        return '';
+    }
+
+    /**
+     * Whether $user may read the content of version $versionNo of $object in $language (content/versionread on that
+     * version); read on the object alone covers only the published version.
+     */
+    public static function canReadDraft( eZContentObject $object, $versionNo, $language, ?eZUser $user = null )
+    {
+        $user = $user ?: eZUser::currentUser();
+        $version = $object->version( (int) $versionNo );
+        if ( !$user instanceof eZUser || !$version instanceof eZContentObjectVersion )
+            return false;
+        return (int) $version->checkAccess( 'versionread', false, false, false, (string) $language, (int) $user->attribute( 'contentobject_id' ) ) === 1;
     }
 
     /** @return array the providers of every configured [Provider_<id>] (the role editor's Provider limitation) */

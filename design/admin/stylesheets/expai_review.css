@@ -1,0 +1,32 @@
+/*!
+ * expai - the review of a translation draft (expai/translation_review, doc/translation-review.md)
+ * Copyright (C) 1998 - 2026 7x & Exponential Foundation. All rights reserved.
+ * GNU General Public License v2.0 (or any later version)
+ *
+ * Loaded by expai/translation_review.tpl (ezcss_require). Scoped to .exp-ai-rv-page; colours are the .exp-ai tokens of
+ * expai.css (which follow the admin4 palette, light and dark). Two columns, one column below 700px.
+ */
+.exp-ai-rv-page .exp-ai-rv-state { display: flex; align-items: flex-start; gap: 0.5em; margin: 0.6em 0; }
+.exp-ai-rv-page .exp-ai-rv-accepted .a4-icon { color: var(--exp-ai-ok); }
+.exp-ai-rv-page .exp-ai-rv-rejected .a4-icon { color: var(--exp-ai-error); }
+.exp-ai-rv-page .exp-ai-rv-waiting .a4-icon, .exp-ai-rv-page .exp-ai-rv-warn .a4-icon { color: var(--exp-ai-warn); }
+.exp-ai-rv-page .exp-ai-rv-field h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4em; }
+.exp-ai-rv-page .exp-ai-rv-field h2 small { font-size: 0.8em; font-weight: normal; }
+.exp-ai-rv-page .exp-ai-rv-whole { display: inline-flex; align-items: center; gap: 0.4em; margin: 0 0 0.5em; font-weight: 600; }
+.exp-ai-rv-page .exp-ai-rv-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.6em; }
+.exp-ai-rv-page .exp-ai-rv-head { margin: 0.4em 0 0.2em; color: var(--exp-ai-muted); font-size: 0.8em; font-weight: 600; text-transform: uppercase; }
+.exp-ai-rv-page .exp-ai-rv-pair { margin: 0 0 0.4em; padding: 0.4em 0.5em; border: 1px solid var(--exp-ai-line); border-left-width: 4px; border-radius: var(--exp-ai-radius); }
+.exp-ai-rv-page .exp-ai-rv-changed { border-left-color: var(--exp-ai-accent); background: var(--exp-ai-accent-soft); }
+.exp-ai-rv-page .exp-ai-rv-source, .exp-ai-rv-page .exp-ai-rv-draft { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.exp-ai-rv-page .exp-ai-rv-source { color: var(--exp-ai-muted); }
+.exp-ai-rv-page .exp-ai-rv-pick { display: flex; align-items: center; gap: 0.4em; margin: 0 0 0.3em; font-size: 0.85em; font-weight: 600; white-space: normal; }
+.exp-ai-rv-page .exp-ai-rv-edit { display: block; width: 100%; box-sizing: border-box; min-height: 4em; font: inherit; resize: vertical; }
+.exp-ai-rv-page .exp-ai-rv-actions .exp-ai-label { display: block; margin: 0 0 0.4em; }
+.exp-ai-rv-page .exp-ai-rv-actions input[type="text"] { width: min(32em, 100%); box-sizing: border-box; }
+.exp-ai-rv-page .exp-ai-rv-actions .a4-icon { margin-right: 0.2em; }
+.exp-ai-rv-page :focus-visible { outline: 2px solid var(--exp-ai-accent); outline-offset: 2px; }
+@media (max-width: 700px) {
+    .exp-ai-rv-page .exp-ai-rv-grid { grid-template-columns: minmax(0, 1fr); }
+    .exp-ai-rv-page .exp-ai-rv-head { display: none; }
+    .exp-ai-rv-page .exp-ai-rv-actions .exp-ai-btn { width: 100%; white-space: normal; }
+}
