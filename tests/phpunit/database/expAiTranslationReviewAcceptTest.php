@@ -633,8 +633,28 @@ class expAiTranslationReviewAcceptTest extends expAiDatabaseTestCase
         return array( $copyNo, $this->freshRow( $row ) );
     }
 
-    /** What the workflow cronjob does for the processes deferred to it. */
+    /**
+     * What the workflow cronjob does for the processes deferred to it, with the listeners a cronjob part gets from
+     * site.ini [RunnableSettings] Listeners[] (the publish listener that settles the review row is one of them; the
+     * test run starts with no listeners at all).
+     */
     private function runDeferredWorkflows()
+    {
+        $attached = array();
+        foreach ( \Exponential\Runnable\Runnable::settingsListeners() as $listener )
+            $attached[] = array( $listener[0], ezpEvent::getInstance()->attach( $listener[0], $listener[1] ) );
+        try
+        {
+            $this->runDeferredWorkflowProcesses();
+        }
+        finally
+        {
+            foreach ( $attached as $listener )
+                ezpEvent::getInstance()->detach( $listener[0], $listener[1] );
+        }
+    }
+
+    private function runDeferredWorkflowProcesses()
     {
         foreach ( eZWorkflowProcess::fetchForStatus( eZWorkflow::STATUS_DEFERRED_TO_CRON ) as $process )
         {
